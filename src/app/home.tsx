@@ -10,7 +10,7 @@ import { Button, Card, Gap, Screen, T } from "@/components/ui";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { radius, space } from "@/lib/theme";
-import { clockTime, dayLabel } from "@/lib/time";
+import { clockTime, dayInSentence, dayLabel } from "@/lib/time";
 import type { Checkin, CheckinPlan, Member } from "@/lib/types";
 
 const DAY = 86_400_000;
@@ -129,7 +129,7 @@ export default function Home() {
 
       {upcoming ? (
         <T tone="muted">
-          Next check-in: {dayLabel(upcoming.scheduled_for, zone).toLowerCase()} at{" "}
+          Next check-in: {dayInSentence(upcoming.scheduled_for, zone)} at{" "}
           {clockTime(upcoming.scheduled_for, zone)}
         </T>
       ) : null}

@@ -37,7 +37,7 @@ export function clockTime(iso: string, zone: string): string {
   return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone }).format(new Date(iso));
 }
 
-// "Today", "Yesterday", or "Mon, Nov 16", in the parent's time zone.
+// "Today", "Yesterday", "Tomorrow", or "Mon, Nov 16", in the parent's time zone.
 export function dayLabel(iso: string, zone: string): string {
   const fmt = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: zone });
   const day = fmt.format(new Date(iso));
@@ -45,7 +45,15 @@ export function dayLabel(iso: string, zone: string): string {
   const yesterday = fmt.format(new Date(Date.now() - 86_400_000));
   if (day === today) return "Today";
   if (day === yesterday) return "Yesterday";
+  if (day === fmt.format(new Date(Date.now() + 86_400_000))) return "Tomorrow";
   return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: zone }).format(
     new Date(iso),
   );
+}
+
+// The same, for the middle of a sentence: "today" and "tomorrow" go
+// lowercase, a date keeps its capitals ("Tue, Dec 1").
+export function dayInSentence(iso: string, zone: string): string {
+  const label = dayLabel(iso, zone);
+  return ["Today", "Yesterday", "Tomorrow"].includes(label) ? label.toLowerCase() : label;
 }

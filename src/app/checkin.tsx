@@ -11,7 +11,7 @@ import { Button, Card, Chip, Chips, ErrorText, Gap, Screen, T } from "@/componen
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
-import { clockTime, dayLabel } from "@/lib/time";
+import { clockTime, dayInSentence } from "@/lib/time";
 import type { Checkin, CheckinMode, CheckinPlan } from "@/lib/types";
 
 const HOUR = 3_600_000;
@@ -153,7 +153,7 @@ export default function CheckinScreen() {
   }
 
   const nextLine = next
-    ? `Your next check-in is ${dayLabel(next.scheduled_for, zone).toLowerCase()} at ${clockTime(next.scheduled_for, zone)}.`
+    ? `Your next check-in is ${dayInSentence(next.scheduled_for, zone)} at ${clockTime(next.scheduled_for, zone)}.`
     : null;
 
   return (
