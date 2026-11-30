@@ -53,6 +53,8 @@ function Navigator() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
           headerShadowVisible: false,
+          // SDK 58 makes iOS 26 headers see-through by default; keep them solid.
+          headerTransparent: false,
           headerTintColor: colors.primary,
           headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
           headerBackTitle: "Back",
