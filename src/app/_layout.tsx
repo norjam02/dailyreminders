@@ -3,6 +3,7 @@ import {
   AtkinsonHyperlegible_700Bold,
   useFonts,
 } from "@expo-google-fonts/atkinson-hyperlegible";
+import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display";
 import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -17,7 +18,11 @@ SplashScreen.preventAutoHideAsync();
 
 function Navigator() {
   const { loading, session, current } = useSession();
-  const [fontsLoaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
+  const [fontsLoaded] = useFonts({
+    AtkinsonHyperlegible_400Regular,
+    AtkinsonHyperlegible_700Bold,
+    PlayfairDisplay_700Bold,
+  });
   const ready = fontsLoaded && !loading;
 
   useEffect(() => {

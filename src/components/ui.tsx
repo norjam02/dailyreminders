@@ -216,8 +216,8 @@ export function Chip({
   );
 }
 
-export function Chips({ children }: { children: ReactNode }) {
-  return <View style={styles.chips}>{children}</View>;
+export function Chips({ children, center }: { children: ReactNode; center?: boolean }) {
+  return <View style={[styles.chips, center && { justifyContent: "center" }]}>{children}</View>;
 }
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {

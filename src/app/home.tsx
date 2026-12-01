@@ -7,10 +7,11 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { Button, Card, Gap, Screen, T } from "@/components/ui";
+import { WeekRow } from "@/components/week";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { radius, space } from "@/lib/theme";
-import { clockTime, dayInSentence, dayLabel } from "@/lib/time";
+import { clockTime, dayInSentence, dayLabel, fullDate } from "@/lib/time";
 import type { Checkin, CheckinPlan, Member } from "@/lib/types";
 
 const DAY = 86_400_000;
@@ -86,7 +87,10 @@ export default function Home() {
         setRefreshing(false);
       }}
     >
-      <T variant="display">{current.circle.name}</T>
+      <View style={styles.greeting}>
+        <T variant="display">{current.circle.name}</T>
+        <T tone="muted">{fullDate(zone)}</T>
+      </View>
 
       {isOrganizer && !isActive ? (
         <Card tone="attention">
@@ -134,6 +138,9 @@ export default function Home() {
         </T>
       ) : null}
 
+      {plan && parent ? <WeekRow checkins={checkins} zone={zone} name={parentName} /> : null}
+
+      {history.length > 0 ? <T variant="heading">Recent check-ins</T> : null}
       {history.map((c) => (
         <CheckinCard
           key={c.id}
@@ -225,6 +232,7 @@ function CheckinCard({
 }
 
 const styles = StyleSheet.create({
+  greeting: { gap: space.xs, marginBottom: space.sm },
   actions: { gap: space.sm },
   photo: { width: "100%", aspectRatio: 4 / 3, borderRadius: radius.control },
 });

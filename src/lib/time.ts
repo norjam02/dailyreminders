@@ -57,3 +57,32 @@ export function dayInSentence(iso: string, zone: string): string {
   const label = dayLabel(iso, zone);
   return ["Today", "Yesterday", "Tomorrow"].includes(label) ? label.toLowerCase() : label;
 }
+
+// The calendar day of a timestamp in the parent's time zone, "2026-12-01".
+export function dayKey(iso: string | number, zone: string): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: zone }).format(
+    new Date(iso),
+  );
+}
+
+// Today's date written out, "Tuesday, December 1", in the parent's time zone.
+export function fullDate(zone: string, when: number = Date.now()): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: zone }).format(
+    new Date(when),
+  );
+}
+
+// The last `count` calendar days in the parent's time zone, oldest first,
+// ending today. Counted on the calendar, so daylight saving can't skip a day.
+export function recentDays(zone: string, count = 7): { key: string; short: string; long: string }[] {
+  const [y, m, d] = dayKey(Date.now(), zone).split("-").map(Number);
+  return Array.from({ length: count }, (_, i) => {
+    const noon = new Date(Date.UTC(y, m - 1, d - (count - 1 - i), 12));
+    const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...o, timeZone: "UTC" }).format(noon);
+    return {
+      key: noon.toISOString().slice(0, 10),
+      short: fmt({ weekday: "short" }),
+      long: fmt({ weekday: "long", month: "long", day: "numeric" }),
+    };
+  });
+}

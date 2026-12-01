@@ -1,33 +1,51 @@
-// Design tokens. Large, high-contrast, and calm: many parents using this app
-// are older, and a missed check-in should prompt a call, not alarm anyone.
+// Design tokens: "Sunrise" in Condor colors. Large, high-contrast, and calm:
+// many people using this app are older, and a missed check-in should prompt
+// a call, not alarm anyone.
+//
+// Contrast rules (WCAG AA):
+// - Condor orange is for the big check-in button only. White on it is about
+//   3.9:1, which passes for large bold text (the 40 pt label) and nothing
+//   smaller, so never use it for regular text or small buttons.
+// - Everything else is navy, muted navy, or burnt orange on ivory or white,
+//   each 4.5:1 or better.
 
 export const colors = {
-  background: "#EEF3F6",
+  background: "#FAF7F0", // ivory
   surface: "#FFFFFF",
-  ink: "#1D2B36",
-  muted: "#55646F",
-  line: "#D3DDE3",
-  // Outlines of inputs and options. 3:1 or better against white and background.
-  border: "#6F7F8A",
-  primary: "#1F5E7A",
-  primaryPressed: "#174A61",
-  primarySoft: "#DCEAF1",
+  ink: "#0D2244", // Condor navy
+  muted: "#4F5872", // 6.6:1 on ivory
+  line: "#E4DDCF",
+  // Outlines of inputs and options. 3:1 or better against white and ivory.
+  border: "#737A8A",
+  primary: "#0D2244",
+  primaryPressed: "#1A3A6B",
+  primarySoft: "#E3E8F1",
   onPrimary: "#FFFFFF",
-  done: "#356B4D",
-  doneSoft: "#E3F0E8",
-  attention: "#9A5800",
-  attentionSoft: "#FBEFD9",
+  // The check-in button, and today's ring in the week row.
+  checkin: "#E8611A",
+  checkinPressed: "#C9530F",
+  checkinRing: "#F9D9C6",
+  checkinRingOuter: "#FCEADF",
+  // Checked in: navy, not green, to stay in the Condor palette.
+  done: "#0D2244",
+  doneSoft: "#E3E8F1",
+  doneRing: "#DCE1EB",
+  // Missed: a darker burnt orange, so it never looks like the button.
+  attention: "#B24A12", // 5.4:1 on white
+  attentionSoft: "#FCEFE4",
   error: "#9B2C2C",
 } as const;
 
 export const fonts = {
   regular: "AtkinsonHyperlegible_400Regular",
   bold: "AtkinsonHyperlegible_700Bold",
+  // Condor's heading face, for big titles only. Body text stays Atkinson.
+  display: "PlayfairDisplay_700Bold",
 } as const;
 
 export const type = {
-  display: { fontFamily: fonts.bold, fontSize: 34, lineHeight: 40 },
-  title: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32 },
+  display: { fontFamily: fonts.display, fontSize: 36, lineHeight: 44 },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34 },
   heading: { fontFamily: fonts.bold, fontSize: 20, lineHeight: 26 },
   body: { fontFamily: fonts.regular, fontSize: 18, lineHeight: 26 },
   small: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 21 },

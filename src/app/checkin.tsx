@@ -8,10 +8,11 @@ import { useCallback, useEffect, useState } from "react";
 import { AccessibilityInfo, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Button, Card, Chip, Chips, ErrorText, Gap, Screen, T } from "@/components/ui";
+import { WeekRow } from "@/components/week";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
-import { clockTime, dayInSentence } from "@/lib/time";
+import { clockTime, dayInSentence, fullDate } from "@/lib/time";
 import type { Checkin, CheckinMode, CheckinPlan } from "@/lib/types";
 
 const HOUR = 3_600_000;
@@ -30,6 +31,7 @@ export default function CheckinScreen() {
 
   const [plan, setPlan] = useState<CheckinPlan | null>(null);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
+  const [week, setWeek] = useState<Checkin[]>([]);
   const [myName, setMyName] = useState<string | null>(null);
   const [organizerName, setOrganizerName] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
@@ -39,7 +41,8 @@ export default function CheckinScreen() {
 
   const load = useCallback(async () => {
     if (!circleId || !session) return;
-    const from = new Date(Date.now() - 18 * HOUR).toISOString();
+    // A week back for "This week"; the screen itself only looks at the last 18 hours.
+    const from = new Date(Date.now() - 8 * 24 * HOUR).toISOString();
     const to = new Date(Date.now() + 36 * HOUR).toISOString();
     const [planResult, checkinResult, profileResult] = await Promise.all([
       supabase.from("checkin_plans").select("*").eq("circle_id", circleId).maybeSingle(),
@@ -53,7 +56,10 @@ export default function CheckinScreen() {
       supabase.from("profiles").select("id, display_name").in("id", [session.user.id, organizerId ?? session.user.id]),
     ]);
     setPlan((planResult.data as CheckinPlan | null) ?? null);
-    setCheckins((checkinResult.data as Checkin[] | null) ?? []);
+    const rows = (checkinResult.data as Checkin[] | null) ?? [];
+    const recent = Date.now() - 18 * HOUR;
+    setWeek(rows);
+    setCheckins(rows.filter((c) => Date.parse(c.scheduled_for) >= recent));
     const profiles = (profileResult.data ?? []) as { id: string; display_name: string }[];
     setMyName(profiles.find((p) => p.id === session.user.id)?.display_name ?? null);
     setOrganizerName(profiles.find((p) => p.id === organizerId)?.display_name ?? null);
@@ -158,9 +164,14 @@ export default function CheckinScreen() {
 
   return (
     <Screen topInset onRefresh={() => load()} refreshing={false}>
-      <T variant="display">
-        {myName ? `Hi, ${myName}` : "Hi there"}
-      </T>
+      <View style={styles.greeting}>
+        <T variant="display" center>
+          {myName ? `Hi, ${myName}` : "Hi there"}
+        </T>
+        <T tone="muted" center>
+          {fullDate(zone)}
+        </T>
+      </View>
 
       {isOrganizer && !isActive ? (
         <Card tone="attention">
@@ -172,21 +183,23 @@ export default function CheckinScreen() {
 
       {open && plan ? (
         <>
-          <T variant="title">Time to say hello</T>
-          <T>{promptText(plan)}</T>
+          <T variant="title" center>
+            Time to say hello
+          </T>
+          <T center>{promptText(plan)}</T>
 
           {plan.quick_replies.length > 0 ? (
             <View style={styles.replies}>
-              <T variant="small" tone="muted">
+              <T variant="small" tone="muted" center>
                 Add a message, if you like
               </T>
-              <Chips>
+              <Chips center>
                 {plan.quick_replies.map((r) => (
                   <Chip key={r} label={r} single selected={reply === r} onPress={() => setReply(reply === r ? null : r)} />
                 ))}
               </Chips>
               {reply ? (
-                <T variant="small" tone="muted">
+                <T variant="small" tone="muted" center>
                   &ldquo;{reply}&rdquo; will be sent when you check in.
                 </T>
               ) : null}
@@ -229,20 +242,40 @@ export default function CheckinScreen() {
         </>
       ) : lastDone && Date.now() - Date.parse(lastDone.scheduled_for) < 12 * HOUR ? (
         <>
-          <View style={[styles.big, styles.done]} accessible accessibilityLabel="You checked in">
-            <Text style={styles.bigLabel}>✓</Text>
-            <Text style={styles.doneLabel}>You checked in</Text>
+          <View style={styles.sun}>
+            <View style={[styles.ringOuter, { backgroundColor: colors.doneRing }]}>
+              <View style={styles.doneDisc} accessible accessibilityLabel="You checked in">
+                <Text style={styles.doneCheck}>✓</Text>
+              </View>
+            </View>
           </View>
-          <T>{who} will see it. Thank you.</T>
-          {nextLine ? <T tone="muted">{nextLine}</T> : null}
+          <T variant="title" center>
+            You checked in
+          </T>
+          <T tone="muted" center>
+            {clockTime(lastDone.responded_at ?? lastDone.scheduled_for, zone)}. {who} can see it. Thank you.
+          </T>
+          {nextLine ? (
+            <Card>
+              <T variant="heading">Nothing to do right now</T>
+              <T tone="muted">{nextLine}</T>
+            </Card>
+          ) : null}
         </>
       ) : (
         <>
           <Gap />
-          <T variant="title">Nothing to do right now</T>
-          <T tone="muted">{nextLine ?? (isOrganizer ? "Choose your check-in times in Check-in settings." : `${who} hasn't set up check-in times yet.`)}</T>
+          <Card>
+            <T variant="heading">Nothing to do right now</T>
+            <T tone="muted">
+              {nextLine ??
+                (isOrganizer ? "Choose your check-in times in Check-in settings." : `${who} hasn't set up check-in times yet.`)}
+            </T>
+          </Card>
         </>
       )}
+
+      {plan ? <WeekRow checkins={week} zone={zone} /> : null}
 
       {isOrganizer ? (
         <>
@@ -261,31 +294,56 @@ export default function CheckinScreen() {
   );
 }
 
+// The sunrise: a big orange circle with two soft rings. Condor orange is only
+// used here, because white on it is readable at this size and no smaller.
 function BigButton({ label, onPress, busy }: { label: string; onPress: () => void; busy: boolean }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={busy}
-      accessibilityRole="button"
-      accessibilityState={{ busy }}
-      style={({ pressed }) => [styles.big, { backgroundColor: pressed ? colors.primaryPressed : colors.primary }]}
-    >
-      <Text style={styles.bigLabel}>{busy ? "One moment…" : label}</Text>
-    </Pressable>
+    <View style={styles.sun}>
+      <View style={[styles.ringOuter, { backgroundColor: colors.checkinRingOuter }]}>
+        <View style={[styles.ringInner, { backgroundColor: colors.checkinRing }]}>
+          <Pressable
+            onPress={onPress}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ busy }}
+            style={({ pressed }) => [styles.big, { backgroundColor: pressed ? colors.checkinPressed : colors.checkin }]}
+          >
+            <Text style={styles.bigLabel} maxFontSizeMultiplier={1.2}>
+              {busy ? "One moment…" : label}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
   );
 }
 
+const BIG = 232;
+const RING = 18;
+
 const styles = StyleSheet.create({
-  replies: { gap: space.xs },
+  greeting: { gap: space.xs, marginBottom: space.sm },
+  replies: { gap: space.xs, alignItems: "center" },
+  sun: { alignItems: "center", marginVertical: space.lg },
+  ringOuter: { padding: RING, borderRadius: BIG },
+  ringInner: { padding: RING, borderRadius: BIG },
   big: {
-    minHeight: 220,
-    borderRadius: radius.card * 2,
+    width: BIG,
+    height: BIG,
+    borderRadius: BIG / 2,
     alignItems: "center",
     justifyContent: "center",
     padding: space.lg,
-    marginVertical: space.sm,
   },
-  bigLabel: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 48, color: colors.onPrimary, textAlign: "center" },
-  done: { backgroundColor: colors.done },
-  doneLabel: { fontFamily: fonts.bold, fontSize: 28, lineHeight: 34, color: colors.onPrimary },
+  bigLabel: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 46, color: colors.onPrimary, textAlign: "center" },
+  doneDisc: {
+    width: 196,
+    height: 196,
+    borderRadius: 98,
+    backgroundColor: colors.done,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  doneCheck: { fontFamily: fonts.bold, fontSize: 88, lineHeight: 100, color: colors.onPrimary },
 });
