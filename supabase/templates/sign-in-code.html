@@ -1,0 +1,14 @@
+<!-- DailyPulse sign-in code email.
+     Paste into Supabase: Authentication > Emails > Templates, for both
+     "Magic link" and "Confirm signup" (new organizers get the second one).
+     Subject for both: Your DailyPulse sign-in code
+     Needs custom SMTP turned on first; without it, free projects can't edit templates. -->
+<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#FAF7F0;padding:32px 16px;color:#0D2244">
+  <div style="max-width:480px;margin:0 auto;background:#FFFFFF;border-radius:18px;padding:32px 28px">
+    <p style="margin:0 0 8px;font-size:22px;font-weight:700">Your DailyPulse sign-in code</p>
+    <p style="margin:0 0 24px;font-size:17px;line-height:26px;color:#4F5872">Type this code in the DailyPulse app to sign in. It only works for a short time.</p>
+    <p style="margin:0 0 24px;font-size:40px;line-height:48px;font-weight:700;letter-spacing:8px;color:#0D2244">{{ .Token }}</p>
+    <p style="margin:0 0 8px;font-size:15px;line-height:22px;color:#4F5872">If you didn't ask for this, you can ignore this email. Nobody can sign in without the code.</p>
+    <p style="margin:24px 0 0;font-size:15px;line-height:22px;color:#4F5872">DailyPulse, from Condor LLC<br>Questions? support@condorllc.org</p>
+  </div>
+</div>
