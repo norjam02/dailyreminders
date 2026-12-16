@@ -1,5 +1,6 @@
-// The parent's screen: one big thing to do. Check in with a tap, a photo, or a
-// selfie, add a friendly reply if they like, or put it off once with Later.
+// The check-in screen: one big thing to do. Check in with a tap, or send any
+// photo (take one now or pick one already on the phone), add a friendly reply
+// if they like, or put it off once with Later. The choice is theirs each time.
 
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -13,16 +14,23 @@ import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
 import { clockTime, dayInSentence, fullDate } from "@/lib/time";
-import type { Checkin, CheckinMode, CheckinPlan } from "@/lib/types";
+import type { Checkin, CheckinPlan } from "@/lib/types";
 
 const HOUR = 3_600_000;
 
+// Older plans may still carry a mode or photo subject; both are ignored now.
 function promptText(plan: CheckinPlan): string {
   if (plan.personal_note?.trim()) return plan.personal_note.trim();
-  if (plan.mode === "selfie" || (plan.mode === "photo" && plan.photo_prompt === "a selfie")) return "Send a quick selfie.";
-  if (plan.mode === "photo") return `Send a photo: ${plan.photo_prompt ?? "anything you like"}.`;
-  return "Tap the button to say hello.";
+  return "Tap the button, or send any photo you like.";
 }
+
+const CONTENT_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/heic": "heic",
+  "image/heif": "heic",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 
 export default function CheckinScreen() {
   const { session, current, isOrganizer, isActive, signOut } = useSession();
@@ -35,7 +43,7 @@ export default function CheckinScreen() {
   const [myName, setMyName] = useState<string | null>(null);
   const [organizerName, setOrganizerName] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"checkin" | "later" | null>(null);
+  const [busy, setBusy] = useState<"checkin" | "camera" | "library" | "later" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
 
@@ -96,10 +104,9 @@ export default function CheckinScreen() {
     .filter((c) => !lastDone || Date.parse(c.scheduled_for) > Date.parse(lastDone.scheduled_for))
     .at(-1);
   const next = checkins.find((c) => c.status === "pending" && Date.parse(c.scheduled_for) > now);
-  const wantsSelfie = plan?.mode === "selfie" || plan?.photo_prompt === "a selfie";
   const who = isOrganizer ? "Your circle" : (organizerName ?? "Your circle");
 
-  async function respond(mode: CheckinMode, photoPath: string | null = null) {
+  async function respond(mode: "button" | "photo", photoPath: string | null = null) {
     if (!open) return;
     const { error: rpcError } = await supabase.rpc("respond_checkin", {
       p_checkin: open.id,
@@ -113,34 +120,37 @@ export default function CheckinScreen() {
     await load();
   }
 
-  async function checkIn(mode: CheckinMode) {
+  // "button" checks in with a tap; "camera" and "library" send a photo, any photo.
+  async function checkIn(how: "button" | "camera" | "library") {
     if (!open || !circleId) return;
-    setBusy("checkin");
+    setBusy(how === "button" ? "checkin" : how);
     setError(null);
     try {
-      if (mode === "button") {
+      if (how === "button") {
         await respond("button");
         return;
       }
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        setError('The camera is off for DailyPulse. You can still check in: tap "Just check in" below.');
-        return;
+      let result: ImagePicker.ImagePickerResult;
+      if (how === "camera") {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setError('The camera is off for DailyPulse. You can pick a photo you already have, or tap "Check in".');
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.5 });
+      } else {
+        // The system photo picker needs no photo-library permission for images.
+        result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.5 });
       }
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ["images"],
-        quality: 0.5,
-        cameraType: wantsSelfie ? ImagePicker.CameraType.front : ImagePicker.CameraType.back,
-      });
       if (result.canceled) return;
       const asset = result.assets[0];
       const contentType = asset.mimeType ?? "image/jpeg";
-      const extension = contentType === "image/png" ? "png" : contentType === "image/heic" ? "heic" : "jpg";
+      const extension = CONTENT_TYPES[contentType] ?? "jpg";
       const path = `${circleId}/${open.id}-${Date.now()}.${extension}`;
       const bytes = await new File(asset.uri).bytes();
       const { error: uploadError } = await supabase.storage.from("checkin-photos").upload(path, bytes, { contentType });
       if (uploadError) throw uploadError;
-      await respond(mode, path);
+      await respond("photo", path);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -206,31 +216,26 @@ export default function CheckinScreen() {
             </View>
           ) : null}
 
-          <BigButton
-            label={plan.mode === "button" ? "Check in" : wantsSelfie ? "Take a selfie" : "Take a photo"}
-            busy={busy === "checkin"}
-            onPress={() => checkIn(plan.mode)}
+          <BigButton label="Check in" busy={busy === "checkin"} disabled={!!busy} onPress={() => checkIn("button")} />
+          <T tone="muted" center>
+            Or send a photo, any photo
+          </T>
+          <Button
+            label="Take a photo"
+            variant="secondary"
+            onPress={() => checkIn("camera")}
+            busy={busy === "camera"}
+            disabled={!!busy}
+          />
+          <Button
+            label="Choose a photo"
+            a11yLabel="Choose a photo you already have"
+            variant="secondary"
+            onPress={() => checkIn("library")}
+            busy={busy === "library"}
+            disabled={!!busy}
           />
           <ErrorText message={error} />
-
-          {plan.mode !== "button" ? (
-            <Button
-              label="Can't take a picture today? Just check in"
-              variant="quiet"
-              onPress={async () => {
-                setBusy("checkin");
-                setError(null);
-                try {
-                  await respond("button");
-                } catch (e) {
-                  setError(errorMessage(e));
-                } finally {
-                  setBusy(null);
-                }
-              }}
-              disabled={!!busy}
-            />
-          ) : null}
 
           {open.status === "pending" && !open.snoozed_until ? (
             <Button label="Remind me in 30 minutes" variant="secondary" onPress={later} busy={busy === "later"} disabled={!!busy} />
@@ -296,17 +301,27 @@ export default function CheckinScreen() {
 
 // The sunrise: a big orange circle with two soft rings. Condor orange is only
 // used here, because white on it is readable at this size and no smaller.
-function BigButton({ label, onPress, busy }: { label: string; onPress: () => void; busy: boolean }) {
+function BigButton({
+  label,
+  onPress,
+  busy,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  busy: boolean;
+  disabled?: boolean;
+}) {
   return (
     <View style={styles.sun}>
       <View style={[styles.ringOuter, { backgroundColor: colors.checkinRingOuter }]}>
         <View style={[styles.ringInner, { backgroundColor: colors.checkinRing }]}>
           <Pressable
             onPress={onPress}
-            disabled={busy}
+            disabled={busy || disabled}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ busy }}
+            accessibilityState={{ busy, disabled: busy || disabled }}
             style={({ pressed }) => [styles.big, { backgroundColor: pressed ? colors.checkinPressed : colors.checkin }]}
           >
             <Text style={styles.bigLabel} maxFontSizeMultiplier={1.2}>

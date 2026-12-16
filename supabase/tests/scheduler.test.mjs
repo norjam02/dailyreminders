@@ -91,7 +91,7 @@ describe("a normal day that ends in a late check-in", () => {
 
   test("the parent is prompted at check-in time", async () => {
     await tick(slot);
-    assert.deepEqual(await newMessages(), [["parent", "Time to say hello", "Tap to check in."]]);
+    assert.deepEqual(await newMessages(), [["parent", "Time to say hello", "Tap to check in, or send any photo."]]);
     await tick("2026-11-16T16:01:00Z");
     assert.deepEqual(await newMessages(), []);
   });
@@ -100,9 +100,9 @@ describe("a normal day that ends in a late check-in", () => {
     await tick("2026-11-16T16:19:00Z");
     assert.deepEqual(await newMessages(), []);
     await tick("2026-11-16T16:20:00Z");
-    assert.deepEqual(await newMessages(), [["parent", "Just a reminder", "Tap to check in."]]);
+    assert.deepEqual(await newMessages(), [["parent", "Just a reminder", "Tap to check in, or send any photo."]]);
     await tick("2026-11-16T16:40:00Z");
-    assert.deepEqual(await newMessages(), [["parent", "Just a reminder", "Tap to check in."]]);
+    assert.deepEqual(await newMessages(), [["parent", "Just a reminder", "Tap to check in, or send any photo."]]);
     await tick("2026-11-16T16:59:00Z");
     assert.deepEqual(await newMessages(), []);
   });
@@ -147,9 +147,9 @@ describe("a persistent day with Later", () => {
     );
   });
 
-  test("the photo prompt names what to photograph", async () => {
+  test("an old photo subject is ignored: any photo counts", async () => {
     await tick(slot);
-    assert.deepEqual(await newMessages(), [["parent", "Time to say hello", "Send a photo: your breakfast."]]);
+    assert.deepEqual(await newMessages(), [["parent", "Time to say hello", "Tap to check in, or send any photo."]]);
   });
 
   test("Later pauses reminders for 30 minutes", async () => {
@@ -280,9 +280,16 @@ describe("a parent who is the organizer", () => {
     assert.deepEqual(await newMessages(), [["son", "Ruth checked in", "Checked in."]]);
   });
 
-  test("a selfie prompt says so", async () => {
-    const text = (await db.query("select public.checkin_prompt_text('photo', 'a selfie', null) as t")).rows[0].t;
-    assert.equal(text, "Send a quick selfie.");
+  test("the prompt is the same for every old mode and subject", async () => {
+    for (const [mode, subject] of [["button", null], ["photo", "a selfie"], ["photo", "breakfast"], ["selfie", null]]) {
+      const text = (await db.query("select public.checkin_prompt_text($1, $2, null) as t", [mode, subject])).rows[0].t;
+      assert.equal(text, "Tap to check in, or send any photo.");
+    }
+  });
+
+  test("a personal note still replaces the prompt", async () => {
+    const text = (await db.query("select public.checkin_prompt_text('button', null, 'Coffee time?') as t")).rows[0].t;
+    assert.equal(text, "Coffee time?");
   });
 });
 

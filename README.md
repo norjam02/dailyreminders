@@ -19,8 +19,7 @@ Ten parent and child pairs use this app for 14 days, starting Monday, November 1
 - **Roles.** Child, Parent, Caregiver, and Other family, chosen on first launch.
 - **Organizer.** The subscriber who sets up the circle and manages it. Anyone can be the organizer: the parent themselves, their child, a caregiver (for example a paid caregiver or a friend), or another family member. When the parent is the organizer, a missed check-in alerts the rest of the circle right away.
 - **Circles and join codes.** The organizer creates a circle and gets a short code for each person. Each code works once and expires after a day, and the organizer approves every new member.
-- **Check-in modes.** Button, photo, or selfie. The organizer picks the mode for each parent and can change it at any time. A parent who cannot manage a photo that day can tap a plain button instead, marked "button only."
-- **Photo prompts.** For photo mode: breakfast, the view from a window, the coffee cup, or anything.
+- **Tap or any photo.** At each check-in, the person checking in chooses: tap the button, take a photo, or pick one already on their phone. Any photo counts. There's nothing for the organizer to set.
 - **Schedule.** One to three check-ins a day, at times the organizer picks.
 - **Reminder firmness.** Gentle (one reminder), normal (a reminder, then two more over the next hour), or persistent (keeps reminding until answered, up to the wait time).
 - **Quick replies.** The organizer picks up to four for the parent to see, from a starter set: "Love you!", "I'm on it", "Thanks for checking", "Doing fine." Optional on any check-in.
@@ -65,7 +64,7 @@ The backend is [Supabase](https://supabase.com): Postgres, sign-in, and photo st
 - **circles**: one parent and the family and caregivers around them, with the organizer who set it up.
 - **circle_members**: each person's role (child, parent, caregiver, family) and status (pending, active, removed). One parent per circle.
 - **invites**: one-time join codes, six characters without look-alikes, expiring after a day.
-- **checkin_plans**: the organizer's settings for the circle: mode, photo prompt, times, time zone, firmness, wait, quick replies, and a personal note.
+- **checkin_plans**: the organizer's settings for the circle: times, time zone, firmness, wait, quick replies, and a personal note.
 - **checkins**: one row per scheduled check-in, with the parent's answer.
 - **push_tokens**: each device's notification token.
 - **checkin-photos**: a private storage bucket, with files at `<circle_id>/<file>`.
@@ -200,11 +199,11 @@ The Terms promise organizers an email once a year, and 7 to 30 days before any p
 | Welcome | Everyone | Set up check-ins, or join with a code |
 | Sign in | Organizer | Email address, then the six-digit code from the email |
 | Set up a circle | Organizer | Who the check-ins are for (yourself, or someone you care for) and your name |
-| Check-in settings | Organizer | How and when up front (mode, photo prompt, up to three times); time zone, reminders, wait, and quick replies or a note under More options |
+| Check-in settings | Organizer | When up front (up to three times); time zone, reminders, wait, and quick replies or a note under More options |
 | Invite someone | Organizer | From My Circle. Makes a join code and shares a message with a link to get the app (`EXPO_PUBLIC_DOWNLOAD_URL`) and the code |
 | Join with a code | Anyone | Name and code; signs in anonymously if needed |
 | Almost there | New members | Waits for approval and updates on its own |
-| Check-in | Parent | One big button, photo, or selfie; quick replies; Later; "In an emergency, call 911". A parent who organizes also gets settings, invites, and My Circle here. |
+| Check-in | Parent | One big Check in button, plus Take a photo and Choose a photo; quick replies; Later; "In an emergency, call 911". A parent who organizes also gets settings, invites, and My Circle here. |
 | Home | Organizer and family | Recent check-ins with photos and replies, what's next, people waiting to join |
 | Subscribe | Organizer | Yearly or monthly plan through the App Store or Google Play, restore a purchase, or a pilot code; shown after check-in settings until the circle is on |
 | My Circle | Everyone | The circle's members; the organizer approves and removes, others can leave |

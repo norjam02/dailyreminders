@@ -1,5 +1,6 @@
-// The organizer's check-in settings: how, when, how firmly, and what the
-// parent can reply.
+// The organizer's check-in settings: when, how firmly, and what the person
+// checking in can reply. How they answer (a tap or any photo) is their choice
+// at check-in time, so there's nothing to set for it here.
 
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -14,15 +15,7 @@ import {
   MAX_REPLIES,
   REPLY_LENGTH,
   STARTER_REPLIES,
-  type CheckinMode, type CheckinPlan, type ReminderFirmness } from "@/lib/types";
-
-// "a selfie" opens the front camera on the check-in screen.
-const PHOTO_PROMPTS = ["breakfast", "a selfie", "the view from your window", "your coffee cup", "anything you like"];
-
-const MODES: { mode: CheckinMode; label: string; description: string }[] = [
-  { mode: "button", label: "Tap a button", description: "Simplest. Good for anyone who dislikes cameras." },
-  { mode: "photo", label: "Send a photo", description: "Of something you pick, like breakfast or a selfie." },
-];
+  type CheckinPlan, type ReminderFirmness } from "@/lib/types";
 
 const FIRMNESS: { value: ReminderFirmness; label: string; description: string }[] = [
   { value: "gentle", label: "Gentle", description: "Just the one notification." },
@@ -78,9 +71,7 @@ export default function Plan() {
           if (loadError) return setError(errorMessage(loadError));
           if (data) {
             const loaded = data as CheckinPlan;
-            // Selfie used to be its own mode; it's now a photo of "a selfie".
-            const asPhoto = loaded.mode === "selfie" ? { mode: "photo" as const, photo_prompt: "a selfie" } : {};
-            setPlan({ ...loaded, ...asPhoto, times: loaded.times.map((t) => t.slice(0, 5)) });
+            setPlan({ ...loaded, times: loaded.times.map((t) => t.slice(0, 5)) });
             setExtra(loaded.personal_note?.trim() ? "note" : loaded.quick_replies.length > 0 ? "replies" : "none");
             setExists(true);
           } else {
@@ -147,9 +138,9 @@ export default function Plan() {
     }
     setBusy(true);
     setError(null);
+    // mode and photo_prompt are no longer set here: the person checking in
+    // picks a tap or a photo each time. Old values in those columns are ignored.
     const fields = {
-      mode: plan.mode,
-      photo_prompt: plan.mode === "photo" ? plan.photo_prompt ?? PHOTO_PROMPTS[0] : null,
       times: plan.times,
       timezone: plan.timezone,
       firmness: plan.firmness,
@@ -168,33 +159,9 @@ export default function Plan() {
 
   return (
     <Screen>
-      <Section title={isParent ? "How you check in" : `How ${parentName} checks in`}>
-        {MODES.map((m) => (
-          <Choice
-            key={m.mode}
-            label={m.label}
-            description={m.description}
-            selected={plan.mode === m.mode}
-            onPress={() => update({ mode: m.mode })}
-          />
-        ))}
-      </Section>
-
-      {plan.mode === "photo" ? (
-        <Section title="A photo of">
-          <Chips>
-            {PHOTO_PROMPTS.map((p) => (
-              <Chip
-                key={p}
-                label={p}
-                selected={(plan.photo_prompt ?? PHOTO_PROMPTS[0]) === p}
-                onPress={() => update({ photo_prompt: p })}
-                single
-              />
-            ))}
-          </Chips>
-        </Section>
-      ) : null}
+      <T tone="muted">
+        {isParent ? "You check in" : `${parentName} checks in`} with a tap or any photo, whichever suits the moment.
+      </T>
 
       <Section title="When" hint="Pick up to three times a day.">
         <Chips>
