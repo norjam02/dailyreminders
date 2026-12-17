@@ -37,7 +37,7 @@ const CARDS: { icon: IconName; tint: "warm" | "primary" | "done"; title: string;
     icon: icons.people,
     tint: "done",
     title: "Everyone in the loop",
-    body: "Family, friends, caregivers. Up to 10 people share one circle.",
+    body: "Family, friends and caregivers can all be part of one circle.",
   },
 ];
 
@@ -79,8 +79,10 @@ function Welcome() {
         ))}
       </View>
       <View style={styles.actions}>
-        <Button label="Set up check-ins" onPress={() => router.push("/sign-in")} />
-        <Button label="I have a join code" variant="secondary" onPress={() => router.push("/join")} />
+        {/* Someone who was sent a code is usually the person who checks in,
+            and they shouldn't end up at email sign-in and a paywall. */}
+        <Button label="I was sent a join code" onPress={() => router.push("/join")} />
+        <Button label="Set up DailyPulse for someone" variant="secondary" onPress={() => router.push("/sign-in")} />
       </View>
     </Screen>
   );
