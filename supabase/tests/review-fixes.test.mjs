@@ -240,6 +240,20 @@ describe("when check-ins stop", () => {
   });
 });
 
+test("the store build testers already have still reads circles the old way, with no welcome in it", async () => {
+  const rows = await as(
+    users.organizer,
+    "select id, name, organizer_id, welcome_message, welcome_photo_path from public.circles where id = $1",
+    [circle],
+  );
+  assert.equal(rows.rows.length, 1);
+  assert.equal(rows.rows[0].welcome_message, null);
+  await assert.rejects(
+    as(users.organizer, "update public.circles set welcome_message = 'Hi' where id = $1", [circle]),
+    /permission denied/,
+  );
+});
+
 test("the organizer can save the welcome again the way the app does (upsert)", async () => {
   await as(
     users.organizer,

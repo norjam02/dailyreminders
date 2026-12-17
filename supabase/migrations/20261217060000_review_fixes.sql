@@ -605,9 +605,12 @@ select id, welcome_message, welcome_photo_path
 from public.circles
 where welcome_message is not null or welcome_photo_path is not null;
 
-alter table public.circles
-  drop column welcome_message,
-  drop column welcome_photo_path;
+-- The old columns stay for now, empty and read-only, so the store build that testers already
+-- have (which still asks for them) keeps working until they update. A later migration drops them.
+update public.circles
+set welcome_message = null, welcome_photo_path = null
+where welcome_message is not null or welcome_photo_path is not null;
+revoke update (welcome_message, welcome_photo_path) on public.circles from authenticated;
 
 alter table public.circle_welcomes enable row level security;
 revoke all on public.circle_welcomes from anon, authenticated;
