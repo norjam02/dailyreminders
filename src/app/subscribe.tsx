@@ -171,13 +171,13 @@ export default function Subscribe() {
         "A daily reminder on your phone to check in",
         "Invite caregivers, support workers, family, and friends",
         "They hear if you miss a check-in",
-        "Your photos and replies reach them",
+        "Your photos and messages reach them",
       ]
     : [
         `A daily reminder on ${name}'s phone to check in`,
         "Invite caregivers, support workers, family, and friends",
         "An alert if a check-in is missed",
-        `Photos and replies from ${name}`,
+        `Photos and messages from ${name}`,
       ];
 
   const savings = yearlySavings(prices, size);
@@ -212,6 +212,9 @@ export default function Subscribe() {
               </View>
             ))}
           </View>
+          <T tone="muted" variant="small">
+            DailyPulse isn&apos;t an emergency or medical service, and nobody watches check-ins around the clock.
+          </T>
 
           <Section title="How many people?" hint="Count everyone, including the person who checks in and you.">
             {SIZES.map((z) => (
@@ -258,10 +261,10 @@ export default function Subscribe() {
           />
           <T tone="muted" variant="small">
             {trial && chosen
-              ? `Free for ${trial}, then ${chosen.price}. Cancel before the trial ends and you won't be charged. `
+              ? `Free for ${trial}, then ${chosen.price}. Cancel at least 24 hours before the trial ends to avoid being charged. `
               : ""}
-            You pay through your {STORE_NAME} account. Your plan renews by itself until you cancel. To stop the next
-            charge, cancel at least 1 day before it renews, in your {STORE_NAME} settings.
+            You pay through your {STORE_NAME} account. Your plan renews by itself until you cancel. You can cancel
+            anytime in your {STORE_NAME} settings. To avoid the next charge, cancel at least 24 hours before it renews.
           </T>
           {TERMS_URL || PRIVACY_URL ? (
             <View style={styles.links}>

@@ -4,7 +4,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 
-import { Button, Choice, ErrorText, Field, Screen, Section, SignOutButton, T } from "@/components/ui";
+import { Button, Choice, ErrorText, Field, Screen, Section, DeleteAccountButton, SignOutButton, T } from "@/components/ui";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import type { MemberRole } from "@/lib/types";
@@ -13,8 +13,8 @@ import type { MemberRole } from "@/lib/types";
 // else. Every non-parent role works the same, so "Someone I care for" is
 // stored as family.
 const ROLES: { role: MemberRole; label: string; description: string }[] = [
-  { role: "parent", label: "Myself", description: "You check in each day, and the people you invite hear if you miss one." },
-  { role: "family", label: "Someone I care for", description: "As their caregiver, support worker, friend, or family member." },
+  { role: "family", label: "Someone else", description: "They check in each day on their own phone, and you get the alerts." },
+  { role: "parent", label: "Me", description: "You check in each day, and the people you invite hear if you miss one." },
 ];
 
 export default function Setup() {
@@ -55,9 +55,16 @@ export default function Setup() {
   return (
     <Screen>
       <T tone="muted">
-        A circle is one person who checks in each day and the people who look after them. You&apos;ll manage it.
+        A circle is one person who checks in each day and the people who look out for them. You&apos;ll manage it and
+        pay for it, and nobody else needs to.
       </T>
-      <Section title="Who are the check-ins for?">
+      <Button
+        label="I was sent a join code instead"
+        variant="quiet"
+        onPress={() => router.push("/join")}
+        disabled={busy}
+      />
+      <Section title="Who will check in each day?">
         {ROLES.map((r) => (
           <Choice
             key={r.role}
@@ -89,9 +96,17 @@ export default function Setup() {
           maxLength={60}
         />
       ) : null}
+      {role && (forMyself ? yourName.trim() : parentName.trim()) ? (
+        <T tone="muted">
+          {forMyself
+            ? "You'll check in each day. The people you invite hear if you miss one."
+            : `${parentName.trim()} will check in each day. You'll get the alerts.`}
+        </T>
+      ) : null}
       <ErrorText message={error} />
       <Button label="Create the circle" onPress={create} busy={busy} />
       <SignOutButton disabled={busy} />
+      <DeleteAccountButton onError={setError} />
     </Screen>
   );
 }

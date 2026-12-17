@@ -5,6 +5,9 @@
 export const DOWNLOAD_URL = process.env.EXPO_PUBLIC_DOWNLOAD_URL?.trim() || null;
 
 // Terms of Use and Privacy Policy pages. Apple requires both on the
-// subscribe screen and in the App Store listing.
-export const TERMS_URL = process.env.EXPO_PUBLIC_TERMS_URL?.trim() || null;
-export const PRIVACY_URL = process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || null;
+// subscribe screen and in the App Store listing. They fall back to the pages
+// on condorllc.org, so a build without the settings still shows the links.
+export const TERMS_URL =
+  process.env.EXPO_PUBLIC_TERMS_URL?.trim() || "https://condorllc.org/assets/dailypulse/terms.html";
+export const PRIVACY_URL =
+  process.env.EXPO_PUBLIC_PRIVACY_URL?.trim() || "https://condorllc.org/assets/dailypulse/privacy.html";

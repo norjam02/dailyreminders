@@ -33,18 +33,27 @@ Deno.serve(async (req) => {
   if (error || !user) return Response.json({ error: "Sign in first." }, { status: 401, headers: cors });
 
   try {
-    const { data: circles, error: dataError } = await admin.rpc("delete_account_data", { p_user: user.id });
+    // Work out the photo folders first and remove them before the rows, so a
+    // retry after a failed removal still finds them.
+    const { data: owned, error: ownedError } = await admin.from("circles").select("id").eq("organizer_id", user.id);
+    if (ownedError) throw ownedError;
+    const { data: checksIn, error: checksInError } = await admin
+      .from("circle_members")
+      .select("circle_id")
+      .eq("user_id", user.id)
+      .eq("role", "parent")
+      .neq("status", "removed");
+    if (checksInError) throw checksInError;
+    const ownedIds = (owned ?? []).map((c: { id: string }) => c.id);
+    const photoIds = [...new Set([...ownedIds, ...(checksIn ?? []).map((m: { circle_id: string }) => m.circle_id)])];
+
+    for (const circleId of photoIds) await removeFolder("checkin-photos", circleId);
+    // A circle's welcome photo goes only with the circle itself, not when the
+    // person who checks in leaves it.
+    for (const circleId of ownedIds) await removeFolder("welcome-photos", circleId);
+
+    const { error: dataError } = await admin.rpc("delete_account_data", { p_user: user.id });
     if (dataError) throw dataError;
-    const ids = (circles as string[] | null) ?? [];
-    for (const circleId of ids) await removeFolder("checkin-photos", circleId);
-    // A circle's welcome photo goes only when the circle itself was deleted,
-    // not when the person who checks in leaves it.
-    if (ids.length) {
-      const { data: kept, error: keptError } = await admin.from("circles").select("id").in("id", ids);
-      if (keptError) throw keptError;
-      const remaining = new Set((kept ?? []).map((c: { id: string }) => c.id));
-      for (const circleId of ids.filter((id) => !remaining.has(id))) await removeFolder("welcome-photos", circleId);
-    }
     const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
     if (deleteError) throw deleteError;
     return Response.json({ deleted: true }, { headers: cors });

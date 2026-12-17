@@ -7,7 +7,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 
-import { Button, ErrorText, Field, Screen, T } from "@/components/ui";
+import { Button, ErrorText, Field, LegalLine, Screen, T } from "@/components/ui";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
@@ -19,6 +19,7 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [password, setPassword] = useState("");
+  const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,6 +93,8 @@ export default function SignIn() {
         />
         <ErrorText message={error} />
         <Button label="Email me a code" onPress={sendCode} busy={busy} />
+        <LegalLine action="continuing" />
+        <Button label="I was sent a join code" variant="quiet" onPress={() => router.replace("/join")} disabled={busy} />
       </Screen>
     );
   }
@@ -133,7 +136,16 @@ export default function SignIn() {
       />
       <ErrorText message={error} />
       <Button label="Sign in" onPress={verify} busy={busy} disabled={code.trim().length < 6} />
-      <Button label="Send a new code" variant="quiet" onPress={sendCode} disabled={busy} />
+      {resent ? <T tone="muted">We sent a new code. Use the one in the newest email.</T> : null}
+      <Button
+        label="Send a new code"
+        variant="quiet"
+        onPress={async () => {
+          await sendCode();
+          setResent(true);
+        }}
+        disabled={busy}
+      />
       <Button label="Use a different email" variant="quiet" onPress={() => setSentTo(null)} disabled={busy} />
     </Screen>
   );

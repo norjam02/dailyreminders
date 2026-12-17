@@ -4,11 +4,12 @@
 
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import * as Notifications from "expo-notifications";
+import { useCallback, useEffect, useState } from "react";
+import { AppState, Linking, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { Button, Card, Icon, IconButton, icons, Screen, T, type IconName } from "@/components/ui";
+import { Button, Card, Icon, IconButton, icons, NotificationsOffCard, Screen, T, type IconName } from "@/components/ui";
 import { WeekRow } from "@/components/week";
 import { useSession } from "@/lib/session";
 import { sameDay, streakDays } from "@/lib/streak";
@@ -32,6 +33,7 @@ export default function Home() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     if (!circleId) return;
@@ -50,6 +52,12 @@ export default function Home() {
         .lte("scheduled_for", new Date(Date.now() + 2 * DAY).toISOString())
         .order("scheduled_for", { ascending: false }),
     ]);
+    // Offline: keep what's on screen rather than blanking it.
+    if (planResult.error || memberResult.error || checkinResult.error) {
+      setOffline(true);
+      return;
+    }
+    setOffline(false);
     const rows = (checkinResult.data as Checkin[] | null) ?? [];
     setPlan((planResult.data as CheckinPlan | null) ?? null);
     setMembers((memberResult.data as unknown as Member[] | null) ?? []);
@@ -74,6 +82,19 @@ export default function Home() {
     }, [load]),
   );
 
+  // Stay current when the app comes back to the front, or when a check-in or alert arrives
+  // while it's open.
+  useEffect(() => {
+    const app = AppState.addEventListener("change", (state) => {
+      if (state === "active") load().catch(() => {});
+    });
+    const received = Notifications.addNotificationReceivedListener(() => load().catch(() => {}));
+    return () => {
+      app.remove();
+      received.remove();
+    };
+  }, [load]);
+
   if (!current) return null;
 
   // The person who checks in: anyone, from a parent to a friend to the
@@ -81,6 +102,7 @@ export default function Home() {
   const person = members.find((m) => m.role === "parent" && m.status === "active");
   const name = person?.profile?.display_name ?? current.circle.name;
   const waiting = members.filter((m) => m.status === "pending");
+  const organizerName = members.find((m) => m.user_id === current.circle.organizer_id)?.profile?.display_name ?? null;
   const zone = plan?.timezone ?? "America/Chicago";
   const now = Date.now();
   const upcoming = [...checkins].reverse().find((c) => c.status === "pending" && Date.parse(c.scheduled_for) > now);
@@ -102,7 +124,7 @@ export default function Home() {
     >
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <T variant="display">{current.circle.name}</T>
+          <T variant="display">{name}</T>
           <T tone="muted">{fullDate(zone)}</T>
         </View>
         <IconButton name={icons.people} label="My Circle" onPress={() => router.push("/members")} />
@@ -111,13 +133,31 @@ export default function Home() {
         ) : null}
       </View>
 
+      {offline ? (
+        <Card>
+          <T variant="heading">Can&apos;t reach DailyPulse right now</T>
+          <T tone="muted">Check that the phone has Wi-Fi or a signal, then pull down to try again.</T>
+        </Card>
+      ) : null}
+
       {isOrganizer && !isActive ? (
         <Card tone="attention">
-          <T variant="heading">Your circle isn&apos;t active yet</T>
-          <T>Subscribe to invite people and start daily check-ins.</T>
+          <T variant="heading">Your circle isn&apos;t active</T>
+          <T>Daily check-ins and alerts are paused. Subscribe to start them again.</T>
           <Button label="See plans" onPress={() => router.push("/subscribe")} />
         </Card>
       ) : null}
+
+      {!isOrganizer && !isActive ? (
+        <Card tone="attention">
+          <T variant="heading">Check-ins are paused</T>
+          <T>
+            {`This circle's subscription isn't active, so ${name} isn't being reminded and nobody hears about a missed check-in. ${organizerName ?? "The person who set up the circle"} can start it again.`}
+          </T>
+        </Card>
+      ) : null}
+
+      {isActive ? <NotificationsOffCard checksIn={false} /> : null}
 
       {isOrganizer && waiting.length > 0 ? (
         <Card tone="attention">
@@ -159,6 +199,7 @@ export default function Home() {
             zone={zone}
             phone={plan?.call_phone ?? null}
             photoUrl={today?.photo_path ? photos[today.photo_path] : undefined}
+            photoKey={today?.photo_path ?? undefined}
           />
         </Animated.View>
       ) : null}
@@ -205,6 +246,7 @@ export default function Home() {
           name={name}
           zone={zone}
           photoUrl={c.photo_path ? photos[c.photo_path] : undefined}
+          photoKey={c.photo_path ?? undefined}
         />
       ))}
 
@@ -221,6 +263,7 @@ function StatusHero({
   zone,
   phone,
   photoUrl,
+  photoKey,
 }: {
   today: Checkin | null;
   upcoming: Checkin | null;
@@ -228,6 +271,7 @@ function StatusHero({
   zone: string;
   phone: string | null;
   photoUrl?: string;
+  photoKey?: string;
 }) {
   let tone: "done" | "attention" | "plain" = "plain";
   let icon: IconName = icons.upcoming;
@@ -278,7 +322,14 @@ function StatusHero({
       </View>
       {today?.quick_reply ? <T variant="heading">&ldquo;{today.quick_reply}&rdquo;</T> : null}
       {photoUrl ? (
-        <Image source={{ uri: photoUrl }} style={styles.heroPhoto} contentFit="cover" transition={250} />
+        <Image
+          // The signed address changes on each load; the photo's own path keeps it cached.
+          source={{ uri: photoUrl, cacheKey: photoKey }}
+          style={styles.heroPhoto}
+          contentFit="cover"
+          transition={250}
+          accessibilityLabel={`Photo from ${name}`}
+        />
       ) : null}
       {callable && phone ? (
         <Button
@@ -295,11 +346,13 @@ function CheckinCard({
   name,
   zone,
   photoUrl,
+  photoKey,
 }: {
   checkin: Checkin;
   name: string;
   zone: string;
   photoUrl?: string;
+  photoKey?: string;
 }) {
   const when = `${dayLabel(checkin.scheduled_for, zone)}, ${clockTime(checkin.scheduled_for, zone)}`;
 
@@ -322,7 +375,7 @@ function CheckinCard({
         {checkin.quick_reply ? <T>&ldquo;{checkin.quick_reply}&rdquo;</T> : null}
         {photoUrl ? (
           <Image
-            source={{ uri: photoUrl }}
+            source={{ uri: photoUrl, cacheKey: photoKey }}
             style={styles.photo}
             contentFit="cover"
             transition={250}

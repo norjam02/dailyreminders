@@ -11,7 +11,7 @@ import { Button, Chip, Chips, Choice, ErrorText, Field, Screen, Section, T } fro
 import { space } from "@/lib/theme";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
-import { deviceTimeZone, hourLabel, TIME_GROUPS, US_TIME_ZONES } from "@/lib/time";
+import { deviceTimeZone, hourLabel, matchingUsZone, TIME_GROUPS, US_TIME_ZONES } from "@/lib/time";
 import type { CheckinPlan, ReminderFirmness } from "@/lib/types";
 
 const FIRMNESS: { value: ReminderFirmness; label: string; description: string }[] = [
@@ -33,7 +33,7 @@ function defaults(circleId: string): CheckinPlan {
     mode: "button",
     photo_prompt: null,
     times: ["10:00"],
-    timezone: US_TIME_ZONES.some((z) => z.zone === zone) ? zone : "America/Chicago",
+    timezone: matchingUsZone(zone) ?? "America/Chicago",
     firmness: "normal",
     wait_minutes: 60,
     quick_replies: [],
@@ -44,7 +44,8 @@ function defaults(circleId: string): CheckinPlan {
 
 // Digits with the usual separators, optionally starting with +. Matches the
 // database's check.
-const PHONE = /^\+?[0-9][0-9 ().-]{6,22}$/;
+// Matches the database check: digits, spaces, dashes, dots and brackets, like (612) 555-0134.
+const PHONE = /^\+?\(?[0-9][0-9 ().-]{6,22}$/;
 
 export default function Plan() {
   const { current, isOrganizer, isActive } = useSession();

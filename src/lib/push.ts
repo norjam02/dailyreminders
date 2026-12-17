@@ -59,3 +59,19 @@ export async function unregisterPush(): Promise<void> {
   registeredToken = null;
   await supabase.from("push_tokens").delete().eq("token", token);
 }
+
+// Whether this phone will show DailyPulse's notifications: "off" when the person said no or
+// turned them off in Settings, "unknown" on a simulator or the web.
+export async function notificationsAllowed(): Promise<"on" | "off" | "unknown"> {
+  if (!Device.isDevice || (Platform.OS !== "ios" && Platform.OS !== "android")) return "unknown";
+  const { status, granted } = await Notifications.getPermissionsAsync();
+  if (granted || status === "granted") return "on";
+  return status === "denied" ? "off" : "unknown";
+}
+
+// "undetermined" until the phone has asked; used to explain before it does.
+export async function pushPermissionState(): Promise<"granted" | "denied" | "undetermined" | "unavailable"> {
+  if (!Device.isDevice || (Platform.OS !== "ios" && Platform.OS !== "android")) return "unavailable";
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === "granted" ? "granted" : status === "denied" ? "denied" : "undetermined";
+}
