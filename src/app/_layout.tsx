@@ -10,8 +10,10 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { Alert } from "react-native";
+
 import { LaunchWelcome } from "@/components/welcome";
-import { registerForPush } from "@/lib/push";
+import { pushPermissionState, registerForPush } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
 
@@ -30,6 +32,9 @@ function Navigator() {
   // welcome appears straight after it. Never more than a few seconds.
   const [welcomeDecided, setWelcomeDecided] = useState(false);
   const decideWelcome = useCallback(() => setWelcomeDecided(true), []);
+  // Set once the welcome has closed, or there was none to show.
+  const [welcomeDone, setWelcomeDone] = useState(false);
+  const finishWelcome = useCallback(() => setWelcomeDone(true), []);
   useEffect(() => {
     if (!ready) return;
     if (welcomeDecided) {
@@ -40,12 +45,29 @@ function Navigator() {
     return () => clearTimeout(fallback);
   }, [ready, welcomeDecided]);
 
-  // Register this device once the person is in a circle.
+  // Register this device once the person is in a circle and past the welcome. The first time,
+  // say why before the phone asks, because a "Don't Allow" here is hard to undo.
   const userId = session?.user.id;
   const active = current?.status === "active";
+  const checksIn = current?.role === "parent";
   useEffect(() => {
-    if (userId && active) registerForPush(userId).catch(() => {});
-  }, [userId, active]);
+    if (!userId || !active || !welcomeDone) return;
+    (async () => {
+      if ((await pushPermissionState()) === "undetermined") {
+        await new Promise<void>((resolve) =>
+          Alert.alert(
+            checksIn ? "Turn on your daily reminder" : "Know if a check-in is missed",
+            checksIn
+              ? "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you get a reminder at your check-in time."
+              : "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you hear when someone checks in or misses a check-in.",
+            [{ text: "OK", onPress: () => resolve() }],
+            { cancelable: false },
+          ),
+        );
+      }
+      await registerForPush(userId);
+    })().catch(() => {});
+  }, [userId, active, checksIn, welcomeDone]);
 
   // Tapping a notification opens the app's main screen for this person: the
   // check-in for the person who checks in, the circle's home for everyone
@@ -93,7 +115,7 @@ function Navigator() {
         <Stack.Screen name="subscribe" options={{ title: "Subscribe" }} />
         <Stack.Screen name="welcome-edit" options={{ title: "Welcome screen" }} />
       </Stack>
-      <LaunchWelcome onDecided={decideWelcome} />
+      <LaunchWelcome onDecided={decideWelcome} onClosed={finishWelcome} />
     </>
   );
 }

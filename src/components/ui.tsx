@@ -7,6 +7,8 @@ import {
   Linking,
   Platform,
   ActivityIndicator,
+  AppState,
+  KeyboardAvoidingView,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -22,6 +24,7 @@ import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
 import { openManageSubscription, PURCHASES_AVAILABLE } from "@/lib/billing";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/links";
+import { notificationsAllowed } from "@/lib/push";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, shadow, space, type } from "@/lib/theme";
@@ -42,6 +45,8 @@ export function Screen({
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={topInset ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}>
+      {/* iOS moves the scroll view's content above the keyboard by itself; Android needs this. */}
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "android" ? "padding" : undefined}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.content}
@@ -58,6 +63,7 @@ export function Screen({
       ) : (
         <View style={[styles.content, styles.fill]}>{children}</View>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -234,6 +240,32 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
       {hint ? <T tone="muted">{hint}</T> : null}
       <View style={styles.sectionBody}>{children}</View>
     </View>
+  );
+}
+
+// Shown when this phone won't show DailyPulse's notifications, which is the whole point of the
+// app. Checks again whenever the app comes back from Settings.
+export function NotificationsOffCard({ checksIn }: { checksIn: boolean }) {
+  const [state, setState] = useState<"on" | "off" | "unknown">("unknown");
+  useEffect(() => {
+    const check = () => notificationsAllowed().then(setState).catch(() => {});
+    check();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") check();
+    });
+    return () => sub.remove();
+  }, []);
+  if (state !== "off") return null;
+  return (
+    <Card tone="attention">
+      <T variant="heading">Notifications are off</T>
+      <T>
+        {checksIn
+          ? "Turn on notifications for DailyPulse so you get your daily reminder. Without them, your circle may be told you missed a check-in."
+          : "Turn on notifications for DailyPulse so you hear if a check-in is missed."}
+      </T>
+      <Button label="Open Settings" onPress={() => Linking.openSettings()} />
+    </Card>
   );
 }
 

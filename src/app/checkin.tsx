@@ -18,13 +18,13 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 
-import { Button, Card, ErrorText, Field, Gap, Icon, icons, Screen, T } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Gap, Icon, icons, NotificationsOffCard, Screen, T } from "@/components/ui";
 import { WeekRow } from "@/components/week";
 import { errorMessage, useSession } from "@/lib/session";
 import { streakDays } from "@/lib/streak";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
-import { clockTime, dayInSentence, fullDate } from "@/lib/time";
+import { clockTime, dayInSentence, fullDate, hourLabel } from "@/lib/time";
 import type { Checkin, CheckinPlan } from "@/lib/types";
 
 const HOUR = 3_600_000;
@@ -62,6 +62,8 @@ export default function CheckinScreen() {
   const [doneDays, setDoneDays] = useState<Pick<Checkin, "status" | "scheduled_for">[]>([]);
   // Set when they check in on this screen, so the thank-you can celebrate.
   const [justDone, setJustDone] = useState(false);
+  // Set when the last refresh couldn't reach the server; the screen keeps what it had.
+  const [offline, setOffline] = useState(false);
 
   const load = useCallback(async () => {
     if (!circleId || !session) return;
@@ -86,6 +88,13 @@ export default function CheckinScreen() {
         .eq("status", "done")
         .gte("scheduled_for", new Date(Date.now() - 60 * 24 * HOUR).toISOString()),
     ]);
+    // Keep what's on screen if the phone is offline, rather than showing nothing to do.
+    const failed = [planResult, checkinResult, profileResult, streakResult].find((r) => r.error);
+    if (failed) {
+      setOffline(true);
+      return;
+    }
+    setOffline(false);
     setDoneDays((streakResult.data as Pick<Checkin, "status" | "scheduled_for">[] | null) ?? []);
     setPlan((planResult.data as CheckinPlan | null) ?? null);
     const rows = (checkinResult.data as Checkin[] | null) ?? [];
@@ -196,9 +205,12 @@ export default function CheckinScreen() {
 
   const streak = streakDays(doneDays, zone, now);
 
+  const times = plan?.times ?? [];
   const nextLine = next
     ? `Your next check-in is ${dayInSentence(next.scheduled_for, zone)} at ${clockTime(next.scheduled_for, zone)}.`
-    : null;
+    : times.length
+      ? `Your check-in is at ${times.map(hourLabel).join(" and ")} each day. You'll get a reminder then.`
+      : null;
 
   return (
     <Screen topInset onRefresh={() => load()} refreshing={false}>
@@ -210,6 +222,15 @@ export default function CheckinScreen() {
           {fullDate(zone)}
         </T>
       </View>
+
+      {offline ? (
+        <Card>
+          <T variant="heading">Can&apos;t reach DailyPulse right now</T>
+          <T tone="muted">Check that the phone has Wi-Fi or a signal, then pull down to try again.</T>
+        </Card>
+      ) : null}
+
+      {isActive ? <NotificationsOffCard checksIn /> : null}
 
       {isOrganizer && !isActive ? (
         <Card tone="attention">
@@ -225,17 +246,23 @@ export default function CheckinScreen() {
             Time to say hello
           </T>
           <T center>{promptText(plan)}</T>
+          {open.status === "missed" ? (
+            <Card tone="attention">
+              <T>Your circle was told you hadn&apos;t checked in yet. Check in now to let them know you&apos;re OK.</T>
+            </Card>
+          ) : null}
 
           {/* Optional, typed by the person checking in. Sent with whichever way
               they check in, and shown to the circle. */}
           <Field
             label="Add a message, if you like"
-            hint="Your circle sees it with your check-in."
-            placeholder="Feeling good today!"
+            hint={`Optional, up to ${MESSAGE_LENGTH} characters. Your circle sees it with your check-in. Not for emergencies.`}
             value={reply ?? ""}
             onChangeText={(v) => setReply(v)}
             maxLength={MESSAGE_LENGTH}
             multiline
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
             editable={!busy}
           />
 
@@ -275,8 +302,8 @@ export default function CheckinScreen() {
               <Animated.View
                 entering={justDone ? ZoomIn.springify().damping(14) : undefined}
                 style={styles.doneDisc}
-                accessible
-                accessibilityLabel="You checked in"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
               >
                 <Text style={styles.doneCheck}>✓</Text>
               </Animated.View>
@@ -368,7 +395,7 @@ function BigButton({
             accessibilityState={{ busy, disabled: busy || disabled }}
             style={({ pressed }) => [styles.big, { backgroundColor: pressed ? colors.checkinPressed : colors.checkin }]}
           >
-            <Text style={styles.bigLabel} maxFontSizeMultiplier={1.2}>
+            <Text style={[styles.bigLabel, busy && styles.bigLabelBusy]} maxFontSizeMultiplier={1.2}>
               {busy ? "One moment…" : label}
             </Text>
           </Pressable>
@@ -396,6 +423,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
   },
   bigLabel: { fontFamily: fonts.bold, fontSize: 40, lineHeight: 46, color: colors.onPrimary, textAlign: "center" },
+  bigLabelBusy: { fontSize: 28, lineHeight: 34 },
   doneDisc: {
     width: 196,
     height: 196,
