@@ -112,7 +112,7 @@ export default function Invite() {
         `2. Tap this link to join: ${Linking.createURL("/join", { queryParams: { code } })}`,
         `   Or open the app, tap "I have a join code", and enter ${code}`,
         "",
-        "The code works once and expires in a day.",
+        "The code works once and expires in a week.",
       ].join("\n")
     : "";
 
@@ -121,7 +121,7 @@ export default function Invite() {
       <Screen>
         <T tone="muted">
           Share this with the person joining. The message includes a link to get the app and this code. The code works
-          once and expires in a day.
+          once and expires in a week.
         </T>
         <Card>
           <Text style={styles.code} accessibilityLabel={`Code ${code.split("").join(" ")}`}>

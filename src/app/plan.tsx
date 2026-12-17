@@ -11,7 +11,7 @@ import { Button, Chip, Chips, Choice, ErrorText, Field, Screen, Section, T } fro
 import { space } from "@/lib/theme";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
-import { deviceTimeZone, hourLabel, TIME_GROUPS, timeZoneLabel, US_TIME_ZONES } from "@/lib/time";
+import { deviceTimeZone, hourLabel, TIME_GROUPS, US_TIME_ZONES } from "@/lib/time";
 import {
   MAX_REPLIES,
   REPLY_LENGTH,
@@ -196,6 +196,25 @@ export default function Plan() {
         ))}
       </Section>
 
+      {/* Up front, not under More options: someone who lives in another time
+          zone would otherwise get check-ins at the wrong hour. */}
+      <Section
+        title={isParent ? "Your time zone" : `${personName}'s time zone`}
+        hint={isParent ? "The times above are in your time zone." : `The times above are in ${personName}'s time zone, not yours.`}
+      >
+        <Chips>
+          {US_TIME_ZONES.map((z) => (
+            <Chip
+              key={z.zone}
+              label={z.label}
+              selected={plan.timezone === z.zone}
+              onPress={() => update({ timezone: z.zone })}
+              single
+            />
+          ))}
+        </Chips>
+      </Section>
+
       <Field
         label={isParent ? "Your phone number" : `${personName}'s phone number`}
         hint={
@@ -215,7 +234,6 @@ export default function Plan() {
       {/* The essentials stay up front; the rest has sensible defaults. */}
       {moreOpen ? null : (
         <View style={styles.summary}>
-          <T tone="muted">Time zone: {timeZoneLabel(plan.timezone)}</T>
           <T tone="muted">Reminders: {FIRMNESS.find((f) => f.value === plan.firmness)?.label}</T>
           <T tone="muted">
             Wait before telling {isParent ? "your circle" : "you"}: {WAITS.find((w) => w.value === plan.wait_minutes)?.label}
@@ -228,27 +246,13 @@ export default function Plan() {
       )}
       <Button
         label={moreOpen ? "Fewer options" : "More options"}
-        a11yLabel={moreOpen ? "Fewer options" : "More options: time zone, reminders, wait, and replies"}
+        a11yLabel={moreOpen ? "Fewer options" : "More options: reminders, wait, and replies"}
         variant="secondary"
         onPress={() => setMoreOpen(!moreOpen)}
       />
 
       {moreOpen ? (
         <>
-      <Section title={isParent ? "Your time zone" : `${personName}'s time zone`}>
-        <Chips>
-          {US_TIME_ZONES.map((z) => (
-            <Chip
-              key={z.zone}
-              label={z.label}
-              selected={plan.timezone === z.zone}
-              onPress={() => update({ timezone: z.zone })}
-                single
-            />
-          ))}
-        </Chips>
-      </Section>
-
       <Section title="Reminders">
         {FIRMNESS.map((f) => (
           <Choice

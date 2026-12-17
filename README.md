@@ -18,7 +18,7 @@ Ten parent and child pairs use this app for 14 days, starting Monday, November 1
 
 - **Roles.** Child, Parent, Caregiver, and Other family, chosen on first launch.
 - **Organizer.** The subscriber who sets up the circle and manages it. Anyone can be the organizer: the parent themselves, their child, a caregiver (for example a paid caregiver or a friend), or another family member. When the parent is the organizer, a missed check-in alerts the rest of the circle right away.
-- **Circles and join codes.** The organizer creates a circle and gets a short code for each person. Each code works once and expires after a day. The person who checks in is in as soon as they use the code made for them; the organizer approves everyone else, and gets a notification when someone asks to join. The invite message includes a link (`dailypulse://join?code=…`) that opens the app with the code filled in.
+- **Circles and join codes.** The organizer creates a circle and gets a short code for each person. Each code works once and expires after a week. The person who checks in is in as soon as they use the code made for them; the organizer approves everyone else, and gets a notification when someone asks to join. The invite message includes a link (`dailypulse://join?code=…`) that opens the app with the code filled in.
 - **Tap or any photo.** At each check-in, the person checking in chooses: tap the button, take a photo, or pick one already on their phone. Any photo counts. There's nothing for the organizer to set.
 - **Schedule.** One to three check-ins a day, at times the organizer picks.
 - **Reminder firmness.** Gentle (one reminder), normal (a reminder, then two more over the next hour), or persistent (keeps reminding until answered, up to the wait time).
@@ -63,7 +63,7 @@ The backend is [Supabase](https://supabase.com): Postgres, sign-in, and photo st
 - **profiles**: a display name for each signed-in person.
 - **circles**: one parent and the family and caregivers around them, with the organizer who set it up.
 - **circle_members**: each person's role (child, parent, caregiver, family) and status (pending, active, removed). One parent per circle.
-- **invites**: one-time join codes, six characters without look-alikes, expiring after a day.
+- **invites**: one-time join codes, six characters without look-alikes, expiring after a week.
 - **checkin_plans**: the organizer's settings for the circle: times (on the hour or half hour), time zone, firmness, wait, quick replies, a personal note, and an optional phone number to call when a check-in is missed.
 - **checkins**: one row per scheduled check-in, with the parent's answer.
 - **push_tokens**: each device's notification token.

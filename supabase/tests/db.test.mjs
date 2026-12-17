@@ -155,6 +155,17 @@ describe("circles and joining", () => {
     assert.equal(joined, null);
   });
 
+  test("a new code lasts a week", async () => {
+    const code = await value(users.child, "select public.create_invite($1, 'family')", [circle]);
+    const days = (
+      await db.query(
+        "select round(extract(epoch from expires_at - now()) / 86400)::int as n from public.invites where code = $1",
+        [code],
+      )
+    ).rows[0].n;
+    assert.equal(days, 7);
+  });
+
   test("an expired code is refused", async () => {
     const code = await value(users.child, "select public.create_invite($1, 'family')", [circle]);
     await db.query("update public.invites set expires_at = now() - interval '1 minute' where code = $1", [code]);
