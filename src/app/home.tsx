@@ -124,7 +124,7 @@ export default function Home() {
     >
       <View style={styles.header}>
         <View style={styles.headerTitle}>
-          <T variant="display">{current.circle.name}</T>
+          <T variant="display">{name}</T>
           <T tone="muted">{fullDate(zone)}</T>
         </View>
         <IconButton name={icons.people} label="My Circle" onPress={() => router.push("/members")} />

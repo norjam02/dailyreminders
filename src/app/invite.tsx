@@ -47,9 +47,9 @@ export default function Invite() {
           const parent = people.find((p) => p.role === "parent");
           setHasParent(!!parent);
           setChecker(parent && current?.role !== "parent" ? parent.profile?.display_name ?? parentName : null);
-          setRole((r) => r ?? (parent ? "family" : "parent"));
+          setRole((r) => r ?? (!parent ? "parent" : people.length < memberLimit ? "family" : parent.user_id !== current?.circle.organizer_id ? "parent" : null));
         });
-    }, [circleId, current?.role, parentName]),
+    }, [circleId, current?.role, current?.circle.organizer_id, parentName, memberLimit]),
   );
 
   if (!isOrganizer || !circleId) {

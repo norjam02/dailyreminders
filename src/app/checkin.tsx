@@ -208,7 +208,7 @@ export default function CheckinScreen() {
   const times = plan?.times ?? [];
   const nextLine = next
     ? `Your next check-in is ${dayInSentence(next.scheduled_for, zone)} at ${clockTime(next.scheduled_for, zone)}.`
-    : times.length
+    : times.length && isActive
       ? `Your check-in is at ${times.map(hourLabel).join(" and ")} each day. You'll get a reminder then.`
       : null;
 
@@ -231,6 +231,15 @@ export default function CheckinScreen() {
       ) : null}
 
       {isActive ? <NotificationsOffCard checksIn /> : null}
+
+      {!isOrganizer && !isActive ? (
+        <Card tone="attention">
+          <T variant="heading">Check-ins are paused</T>
+          <T>
+            {`You won't get reminders for now, and nobody is told about a missed check-in. ${organizerName ?? "The person who set up your circle"} can start them again.`}
+          </T>
+        </Card>
+      ) : null}
 
       {isOrganizer && !isActive ? (
         <Card tone="attention">

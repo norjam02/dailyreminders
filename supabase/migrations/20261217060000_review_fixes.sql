@@ -89,11 +89,16 @@ begin
       raise exception 'Your circle is full. Upgrade your plan to add more people.';
     end if;
 
-    -- Only the newest code for the person who checks in works.
-    update public.invites
-    set expires_at = now()
-    where circle_id = p_circle and role = 'parent'
-      and redeemed_at is null and expires_at > now();
+    -- Once someone checks in, only the newest code for a new phone works, so a spare
+    -- can't be used to take their place. Before anyone has joined, earlier codes keep
+    -- working (the first one used retires the rest), so making a code for someone else
+    -- never breaks the one already sent.
+    if v_parent is not null then
+      update public.invites
+      set expires_at = now()
+      where circle_id = p_circle and role = 'parent'
+        and redeemed_at is null and expires_at > now();
+    end if;
   elsif public.circle_member_count(p_circle) >= public.circle_member_limit(p_circle) then
     raise exception 'Your circle is full. Upgrade your plan to add more people.';
   end if;

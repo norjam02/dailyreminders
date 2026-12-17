@@ -24,6 +24,7 @@ const users = {
 let db;
 let as;
 let circle;
+let firstCode;
 
 async function value(uid, sql, params, options) {
   const result = await as(uid, sql, params, options);
@@ -58,14 +59,27 @@ test("every migration has its own version number", async () => {
 });
 
 describe("joining as the person who checks in", () => {
+  test("before anyone joins, a second code doesn't break the first one", async () => {
+    firstCode = await value(users.organizer, "select public.create_invite($1, 'parent')", [circle]);
+    await value(users.organizer, "select public.create_invite($1, 'family')", [circle]);
+  });
+
   test("the preview says who the code is from, and a wrong code counts as a guess", async () => {
     const code = await value(users.organizer, "select public.create_invite($1, 'parent')", [circle]);
+    const early = await value(users.oldPhone, "select public.invite_preview($1)", [firstCode], { anonymous: true });
+    assert.equal(early?.role, "parent");
     const preview = await value(users.oldPhone, "select public.invite_preview($1)", [code], { anonymous: true });
     assert.deepEqual(preview, { role: "parent", circle_name: "Mom", organizer_name: "Sam", replaces: false });
     assert.equal(await value(users.stranger, "select public.invite_preview('ZZZZZZ')"), null);
     const n = (await db.query("select count(*)::int as n from public.invite_attempts where user_id = $1", [users.stranger])).rows[0].n;
     assert.equal(n, 1);
     await as(users.oldPhone, "select public.redeem_invite($1, 'Margaret')", [code], { anonymous: true });
+  });
+
+  test("once someone joins, the other unused code stops working", async () => {
+    await as(users.stranger, "select public.redeem_invite($1, 'Imposter')", [firstCode], { anonymous: true }).catch(() => {});
+    const joined = await db.query("select 1 from public.circle_members where user_id = $1 and circle_id = $2", [users.stranger, circle]);
+    assert.equal(joined.rows.length, 0);
   });
 
   test("the name they confirm becomes the circle's name", async () => {
