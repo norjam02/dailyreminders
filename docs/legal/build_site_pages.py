@@ -15,6 +15,11 @@ import markdown
 
 HERE = Path(__file__).parent
 
+# SUPPORT-EMAIL: shown in every page's footer. The address in the page text
+# itself is in terms.md, privacy.md and support.md; docs/support-email.md
+# lists every place it appears.
+SUPPORT_EMAIL = "support@condorllc.org"
+
 PAGES = [
     ("terms", "Terms of Use", "The terms for using the DailyPulse app from Condor LLC."),
     ("privacy", "Privacy Policy", "What the DailyPulse app collects, how it's used, and your choices."),
@@ -59,7 +64,7 @@ TEMPLATE = """<!doctype html>
 <footer>
   <a class="footer-logo" href="../../index.html"><img class="brand-mark" src="../condor-mark.png" alt="">CONDOR</a>
   <div class="footer-right">
-    <a href="mailto:support@condorllc.org">support@condorllc.org</a>
+    <a href="mailto:{support}">{support}</a>
     <p>&copy; 2026 Condor LLC. All rights reserved.</p>
   </div>
 </footer>
@@ -84,6 +89,7 @@ def build(site: Path) -> None:
             title=html.escape(title),
             description=html.escape(description),
             tabs=tabs,
+            support=html.escape(SUPPORT_EMAIL),
             body="\n".join("    " + line if line else "" for line in body.splitlines()),
         )
         # Google Play links to this section for account deletion.

@@ -81,8 +81,9 @@ function circlePhrase(name: string | null): string {
   return name ? `${name}'s circle` : "your circle";
 }
 
-// Where people write for help. Change it here, and in docs/legal, once the
-// DailyPulse support address is set up.
+// SUPPORT-EMAIL: where people write for help. The reply-to and the address in
+// every subscription email. docs/support-email.md lists every other place the
+// address appears, so a new one can be swapped in everywhere at once.
 export const SUPPORT_EMAIL = "support@condorllc.org";
 
 const SIGNOFF = `Questions? Reply to this email or write to ${SUPPORT_EMAIL}.\n\nDailyPulse, from Condor LLC\n202 N Cedar Ave, Suite 1, Owatonna, MN 55060`;
