@@ -325,17 +325,17 @@ describe("circles and joining", () => {
       );
     });
 
-    test("a quick reply must be one of the choices", async () => {
+    test("a typed message can be at most 200 characters", async () => {
       await assert.rejects(
-        as(users.parent, "select public.respond_checkin($1, 'button', 'Go away')", [first]),
-        /not one of the choices/,
+        as(users.parent, "select public.respond_checkin($1, 'button', $2)", [first, "x".repeat(201)]),
+        /200 characters/,
       );
     });
 
-    test("the parent answers with the button and a quick reply", async () => {
-      await as(users.parent, "select public.respond_checkin($1, 'button', 'Love you!')", [first]);
+    test("the parent answers with the button and a message of their own", async () => {
+      await as(users.parent, "select public.respond_checkin($1, 'button', $2)", [first, "  Off to   the farmers market!  "]);
       const row = await as(users.child, "select status, response_mode, quick_reply from public.checkins where id = $1", [first]);
-      assert.deepEqual(row.rows, [{ status: "done", response_mode: "button", quick_reply: "Love you!" }]);
+      assert.deepEqual(row.rows, [{ status: "done", response_mode: "button", quick_reply: "Off to the farmers market!" }]);
       await assert.rejects(
         as(users.parent, "select public.respond_checkin($1, 'button')", [first]),
         /already done/,

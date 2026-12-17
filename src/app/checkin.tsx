@@ -1,6 +1,6 @@
 // The check-in screen: one big thing to do. Check in with a tap, or send any
-// photo (take one now or pick one already on the phone), add a friendly reply
-// if they like, or put it off once with Later. The choice is theirs each time.
+// photo (take one now or pick one already on the phone), type a message for
+// the circle if they like, or put it off once with Later. The choice is theirs each time.
 
 import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
@@ -18,7 +18,7 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 
-import { Button, Card, Chip, Chips, ErrorText, Gap, Icon, icons, Screen, T } from "@/components/ui";
+import { Button, Card, ErrorText, Field, Gap, Icon, icons, Screen, T } from "@/components/ui";
 import { WeekRow } from "@/components/week";
 import { errorMessage, useSession } from "@/lib/session";
 import { streakDays } from "@/lib/streak";
@@ -28,6 +28,8 @@ import { clockTime, dayInSentence, fullDate } from "@/lib/time";
 import type { Checkin, CheckinPlan } from "@/lib/types";
 
 const HOUR = 3_600_000;
+// Longest message the person checking in can add. Matches the database.
+const MESSAGE_LENGTH = 200;
 
 // Older plans may still carry a mode or photo subject; both are ignored now.
 function promptText(plan: CheckinPlan): string {
@@ -133,7 +135,7 @@ export default function CheckinScreen() {
     const { error: rpcError } = await supabase.rpc("respond_checkin", {
       p_checkin: open.id,
       p_mode: mode,
-      p_quick_reply: reply,
+      p_quick_reply: reply?.trim().replace(/\s+/g, " ") || null,
       p_photo_path: photoPath,
     });
     if (rpcError) throw rpcError;
@@ -224,23 +226,18 @@ export default function CheckinScreen() {
           </T>
           <T center>{promptText(plan)}</T>
 
-          {plan.quick_replies.length > 0 ? (
-            <View style={styles.replies}>
-              <T variant="small" tone="muted" center>
-                Add a message, if you like
-              </T>
-              <Chips center>
-                {plan.quick_replies.map((r) => (
-                  <Chip key={r} label={r} single selected={reply === r} onPress={() => setReply(reply === r ? null : r)} />
-                ))}
-              </Chips>
-              {reply ? (
-                <T variant="small" tone="muted" center>
-                  &ldquo;{reply}&rdquo; will be sent when you check in.
-                </T>
-              ) : null}
-            </View>
-          ) : null}
+          {/* Optional, typed by the person checking in. Sent with whichever way
+              they check in, and shown to the circle. */}
+          <Field
+            label="Add a message, if you like"
+            hint="Your circle sees it with your check-in."
+            placeholder="Feeling good today!"
+            value={reply ?? ""}
+            onChangeText={(v) => setReply(v)}
+            maxLength={MESSAGE_LENGTH}
+            multiline
+            editable={!busy}
+          />
 
           <BigButton label="Check in" busy={busy === "checkin"} disabled={!!busy} onPress={() => checkIn("button")} />
           <T tone="muted" center>
@@ -386,7 +383,6 @@ const RING = 18;
 
 const styles = StyleSheet.create({
   greeting: { gap: space.xs, marginBottom: space.sm },
-  replies: { gap: space.xs, alignItems: "center" },
   streak: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: space.sm },
   sun: { alignItems: "center", marginVertical: space.lg },
   ringOuter: { padding: RING, borderRadius: BIG },

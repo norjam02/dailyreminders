@@ -43,7 +43,7 @@ Downloading DailyPulse, signing up, and choosing settings are free. A circle nee
 
 ## 5. Your content and privacy
 
-Your content is what you add to DailyPulse: check-ins, photos, quick replies, notes, and names.
+Your content is what you add to DailyPulse: check-ins, photos, messages, notes, and names.
 
 - **You own your content.** You give Condor permission to store it, process it, and show it to the people in your circle, only to run, secure, support, and improve DailyPulse, and to follow the law. We don't sell it or use it for advertising.
 - **Who sees it.** Check-ins, photos, and replies are visible to the active members of the circle. Removing someone from a circle stops them seeing anything new. If the organizer deletes the circle, everyone's check-ins and photos in it are deleted.

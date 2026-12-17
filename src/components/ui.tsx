@@ -191,7 +191,7 @@ export function Choice({
   );
 }
 
-// A compact selectable chip, for hours and quick replies. `single` marks a
+// A compact selectable chip, for hours and other short choices. `single` marks a
 // pick-one group, so screen readers say "radio button", not "checkbox".
 export function Chip({
   label,

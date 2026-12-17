@@ -14,8 +14,8 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 | Email address | Organizers | To sign in with a one-time code, and to send account and billing notices |
 | Display name | Everyone | So people in the circle know who's who |
 | Circle membership and role | Everyone | To know who checks in, who looks out for them, and who manages the circle |
-| Check-in settings: times, time zone, reminders, quick replies, a note | Organizers | To send reminders at the right time |
-| Check-ins: when, how (tap or photo), and any quick reply | The person checking in | To show the circle and alert them if one is missed |
+| Check-in settings: times, time zone, reminders, a note | Organizers | To send reminders at the right time |
+| Check-ins: when, how (tap or photo), and any message they add | The person checking in | To show the circle and alert them if one is missed |
 | Photos taken for a check-in | The person checking in | To show the circle |
 | A welcome photo and message, if added | Organizers | To greet the circle when they open the app |
 | A phone number to call, if added | Organizers | So the circle can call with one tap if a check-in is missed |
@@ -38,7 +38,7 @@ We use your information to run, secure, support, and improve DailyPulse, and to 
 
 ## Who sees your information
 
-**Your circle.** Active members of a circle see each other's names, the check-in settings (including any phone number to call), check-ins, quick replies, photos, and the circle's welcome. People waiting to be approved see only the circle's name. Someone removed from a circle stops seeing anything new.
+**Your circle.** Active members of a circle see each other's names, the check-in settings (including any phone number to call), check-ins, messages, photos, and the circle's welcome. People waiting to be approved see only the circle's name. Someone removed from a circle stops seeing anything new.
 
 **Companies that help us run DailyPulse.** They handle information only on our behalf and under contracts that limit how they use it.
 

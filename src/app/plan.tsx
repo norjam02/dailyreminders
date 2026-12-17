@@ -1,22 +1,18 @@
-// The organizer's check-in settings: when, how firmly, and what the person
-// checking in can reply. How they answer (a tap or any photo) is their choice
-// at check-in time, so there's nothing to set for it here. Also the number to
-// call if they miss one.
+// The organizer's check-in settings: when, how firmly, the number to call if
+// a check-in is missed, and an optional note from the organizer. How the
+// person checks in (a tap or any photo) and any message they add are theirs
+// to choose at check-in time, so there's nothing to set for either here.
 
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { AccessibilityInfo, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { Button, Chip, Chips, Choice, ErrorText, Field, Screen, Section, T } from "@/components/ui";
 import { space } from "@/lib/theme";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { deviceTimeZone, hourLabel, TIME_GROUPS, US_TIME_ZONES } from "@/lib/time";
-import {
-  MAX_REPLIES,
-  REPLY_LENGTH,
-  STARTER_REPLIES,
-  type CheckinPlan, type ReminderFirmness } from "@/lib/types";
+import type { CheckinPlan, ReminderFirmness } from "@/lib/types";
 
 const FIRMNESS: { value: ReminderFirmness; label: string; description: string }[] = [
   { value: "gentle", label: "Gentle", description: "Just the one notification." },
@@ -58,9 +54,8 @@ export default function Plan() {
 
   const [plan, setPlan] = useState<CheckinPlan | null>(null);
   const [exists, setExists] = useState(false);
-  // Each check-in can carry quick replies or a note from the organizer, not both.
-  const [extra, setExtra] = useState<"none" | "replies" | "note">("none");
-  const [ownReply, setOwnReply] = useState("");
+  // Each check-in can carry a note from the organizer, or nothing extra.
+  const [extra, setExtra] = useState<"none" | "note">("none");
   const [moreOpen, setMoreOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +73,7 @@ export default function Plan() {
           if (data) {
             const loaded = data as CheckinPlan;
             setPlan({ ...loaded, times: loaded.times.map((t) => t.slice(0, 5)) });
-            setExtra(loaded.personal_note?.trim() ? "note" : loaded.quick_replies.length > 0 ? "replies" : "none");
+            setExtra(loaded.personal_note?.trim() ? "note" : "none");
             setExists(true);
           } else {
             setPlan(defaults(circleId));
@@ -107,34 +102,10 @@ export default function Plan() {
     update({ times });
   }
 
-  function toggleReply(reply: string) {
-    if (!plan) return;
-    const has = plan.quick_replies.includes(reply);
-    update({
-      quick_replies: has ? plan.quick_replies.filter((r) => r !== reply) : [...plan.quick_replies, reply],
-    });
-  }
-
-  function addOwnReply() {
-    if (!plan) return;
-    const reply = ownReply.trim().replace(/\s+/g, " ");
-    if (!reply || plan.quick_replies.length >= MAX_REPLIES) return;
-    if (!plan.quick_replies.some((r) => r.toLowerCase() === reply.toLowerCase())) {
-      update({ quick_replies: [...plan.quick_replies, reply] });
-      AccessibilityInfo.announceForAccessibility(`Added "${reply}"`);
-    }
-    setOwnReply("");
-  }
-
   async function save() {
     if (!plan || !circleId) return;
     if (plan.times.length === 0) {
       setError("Pick at least one check-in time.");
-      return;
-    }
-    if (extra === "replies" && plan.quick_replies.length === 0) {
-      setMoreOpen(true);
-      setError("Pick at least one quick reply, or choose Nothing extra.");
       return;
     }
     if (extra === "note" && !plan.personal_note?.trim()) {
@@ -149,14 +120,14 @@ export default function Plan() {
     }
     setBusy(true);
     setError(null);
-    // mode and photo_prompt are no longer set here: the person checking in
-    // picks a tap or a photo each time. Old values in those columns are ignored.
+    // mode, photo_prompt and quick_replies are no longer set here: the person
+    // checking in picks a tap or a photo, and types any message, each time.
+    // Old values in those columns are ignored.
     const fields = {
       times: plan.times,
       timezone: plan.timezone,
       firmness: plan.firmness,
       wait_minutes: plan.wait_minutes,
-      quick_replies: extra === "replies" ? plan.quick_replies : [],
       personal_note: extra === "note" ? plan.personal_note?.trim() || null : null,
       call_phone: phone,
     };
@@ -238,15 +209,14 @@ export default function Plan() {
           <T tone="muted">
             Wait before telling {isParent ? "your circle" : "you"}: {WAITS.find((w) => w.value === plan.wait_minutes)?.label}
           </T>
-          <T tone="muted">
-            Added to each check-in:{" "}
-            {extra === "replies" ? "Quick replies" : extra === "note" ? "A note from you" : "Nothing extra"}
-          </T>
+          {isParent ? null : (
+            <T tone="muted">Added to each check-in: {extra === "note" ? "A note from you" : "Nothing extra"}</T>
+          )}
         </View>
       )}
       <Button
         label={moreOpen ? "Fewer options" : "More options"}
-        a11yLabel={moreOpen ? "Fewer options" : "More options: reminders, wait, and replies"}
+        a11yLabel={moreOpen ? "Fewer options" : "More options: reminders, wait, and a note"}
         variant="secondary"
         onPress={() => setMoreOpen(!moreOpen)}
       />
@@ -286,57 +256,19 @@ export default function Plan() {
         </Chips>
       </Section>
 
-      <Section title="Add to each check-in" hint="Pick one, or keep it simple.">
-        <Choice label="Nothing extra" selected={extra === "none"} onPress={() => setExtra("none")} />
-        <Choice
-          label="Quick replies"
-          description={`${isParent ? "You" : personName} can tap one to send back, like "Love you!"`}
-          selected={extra === "replies"}
-          onPress={() => setExtra("replies")}
-        />
-        {!isParent ? (
+      {isParent ? null : (
+        <Section title="Add to each check-in" hint={`${personName} can always add a message of their own when they check in.`}>
+          <Choice label="Nothing extra" selected={extra === "none"} onPress={() => setExtra("none")} />
           <Choice
             label="A note from you"
             description={`${personName} sees it when it's time to check in.`}
             selected={extra === "note"}
             onPress={() => setExtra("note")}
           />
-        ) : null}
-      </Section>
-
-      {extra === "replies" ? (
-        <Section title="Quick replies" hint={`Pick up to ${MAX_REPLIES}, or write your own.`}>
-          <Chips>
-            {[...STARTER_REPLIES, ...plan.quick_replies.filter((r) => !STARTER_REPLIES.includes(r))].map((r) => (
-              <Chip
-                key={r}
-                label={r}
-                selected={plan.quick_replies.includes(r)}
-                disabled={!plan.quick_replies.includes(r) && plan.quick_replies.length >= MAX_REPLIES}
-                onPress={() => toggleReply(r)}
-              />
-            ))}
-          </Chips>
-          <Field
-            label="Write your own"
-            hint={`Up to ${REPLY_LENGTH} characters.`}
-            placeholder="See you Sunday!"
-            value={ownReply}
-            onChangeText={setOwnReply}
-            maxLength={REPLY_LENGTH}
-            returnKeyType="done"
-            onSubmitEditing={addOwnReply}
-          />
-          <Button
-            label="Add this reply"
-            variant="secondary"
-            onPress={addOwnReply}
-            disabled={!ownReply.trim() || plan.quick_replies.length >= MAX_REPLIES}
-          />
         </Section>
-      ) : null}
+      )}
 
-      {extra === "note" ? (
+      {extra === "note" && !isParent ? (
         <Field
           label="Your note"
           placeholder="Good morning! Coffee time?"

@@ -25,7 +25,7 @@ const CARDS: { icon: IconName; tint: "warm" | "primary" | "done"; title: string;
     icon: icons.wave,
     tint: "warm",
     title: "A daily hello",
-    body: "One tap, a photo, or a quick reply. A check-in takes a few seconds.",
+    body: "One tap or a photo, with a message if you like. A check-in takes a few seconds.",
   },
   {
     icon: icons.bell,

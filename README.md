@@ -22,10 +22,10 @@ Ten parent and child pairs use this app for 14 days, starting Monday, November 1
 - **Tap or any photo.** At each check-in, the person checking in chooses: tap the button, take a photo, or pick one already on their phone. Any photo counts. There's nothing for the organizer to set.
 - **Schedule.** One to three check-ins a day, at times the organizer picks.
 - **Reminder firmness.** Gentle (one reminder), normal (a reminder, then two more over the next hour), or persistent (keeps reminding until answered, up to the wait time).
-- **Quick replies.** The organizer picks up to four for the parent to see, from a starter set: "Love you!", "I'm on it", "Thanks for checking", "Doing fine." Optional on any check-in.
+- **A message of their own.** When they check in, the person can type a short message for the circle (up to 200 characters). Optional, and nothing for the organizer to set.
 - **Later.** A one-time button that pushes a reminder back without counting as a miss.
 - **Missed check-ins.** After the wait the organizer chose (30 minutes, 1 hour, or 2 hours), the organizer is alerted, then the rest of the circle.
-- **Family feed.** The circle sees check-ins, quick replies, and photos as they arrive.
+- **Family feed.** The circle sees check-ins, messages, and photos as they arrive.
 - **Safety notice.** Every check-in screen shows "In an emergency, call 911."
 
 ### Defaults
@@ -64,7 +64,7 @@ The backend is [Supabase](https://supabase.com): Postgres, sign-in, and photo st
 - **circles**: one parent and the family and caregivers around them, with the organizer who set it up.
 - **circle_members**: each person's role (child, parent, caregiver, family) and status (pending, active, removed). One parent per circle.
 - **invites**: one-time join codes, six characters without look-alikes, expiring after a week.
-- **checkin_plans**: the organizer's settings for the circle: times (on the hour or half hour), time zone, firmness, wait, quick replies, a personal note, and an optional phone number to call when a check-in is missed.
+- **checkin_plans**: the organizer's settings for the circle: times (on the hour or half hour), time zone, firmness, wait, a personal note, and an optional phone number to call when a check-in is missed.
 - **checkins**: one row per scheduled check-in, with the parent's answer.
 - **push_tokens**: each device's notification token.
 - **checkin-photos**: a private storage bucket, with files at `<circle_id>/<file>`.
@@ -200,11 +200,11 @@ The Terms promise organizers an email once a year, and 7 to 30 days before any p
 | Welcome | Everyone | Set up check-ins, or join with a code |
 | Sign in | Organizer | Email address, then the six-digit code from the email |
 | Set up a circle | Organizer | Who the check-ins are for (yourself, or someone you care for) and your name |
-| Check-in settings | Organizer | When up front (up to three times); time zone, reminders, wait, and quick replies or a note under More options |
+| Check-in settings | Organizer | When up front (up to three times); time zone; reminders, wait, and an optional note under More options |
 | Invite someone | Organizer | From My Circle. Makes a join code and shares a message with a link to get the app (`EXPO_PUBLIC_DOWNLOAD_URL`) and the code |
 | Join with a code | Anyone | Name and code; signs in anonymously if needed |
 | Almost there | New members | Waits for approval and updates on its own |
-| Check-in | Parent | One big Check in button, plus Take a photo and Choose a photo; quick replies; Later; "In an emergency, call 911". A parent who organizes also gets settings, invites, and My Circle here. |
+| Check-in | Parent | One big Check in button, plus Take a photo and Choose a photo; an optional typed message; Later; "In an emergency, call 911". A parent who organizes also gets settings, invites, and My Circle here. |
 | Home | Organizer and family | Recent check-ins with photos and replies, what's next, people waiting to join |
 | Subscribe | Organizer | Yearly or monthly plan through the App Store or Google Play, restore a purchase, or a pilot code; shown after check-in settings until the circle is on |
 | My Circle | Everyone | The circle's members; the organizer approves and removes, others can leave |
