@@ -225,3 +225,12 @@ describe("when check-ins stop", () => {
     assert.equal((await lastNotice(users.leaverOrganizer)).title, "Dad left the circle");
   });
 });
+
+test("the organizer can save the welcome again the way the app does (upsert)", async () => {
+  await as(
+    users.organizer,
+    "insert into public.circle_welcomes (circle_id, message, photo_path) values ($1, 'Hi again', null) on conflict (circle_id) do update set circle_id = excluded.circle_id, message = excluded.message, photo_path = excluded.photo_path",
+    [circle],
+  );
+  assert.equal(await value(users.organizer, "select message from public.circle_welcomes where circle_id = $1", [circle]), "Hi again");
+});

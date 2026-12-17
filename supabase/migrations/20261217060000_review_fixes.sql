@@ -608,7 +608,8 @@ alter table public.circle_welcomes enable row level security;
 revoke all on public.circle_welcomes from anon, authenticated;
 grant select, delete on public.circle_welcomes to authenticated;
 grant insert (circle_id, message, photo_path) on public.circle_welcomes to authenticated;
-grant update (message, photo_path, updated_at) on public.circle_welcomes to authenticated;
+-- circle_id too, because an upsert from the app sets every column it sends.
+grant update (circle_id, message, photo_path, updated_at) on public.circle_welcomes to authenticated;
 
 create policy "Active members see the welcome"
   on public.circle_welcomes for select to authenticated

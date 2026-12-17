@@ -9,6 +9,8 @@ import { unregisterPush } from "./push";
 import { supabase } from "./supabase";
 import type { Circle, Membership } from "./types";
 
+type Welcome = { message: string | null; photo_path: string | null };
+
 type SessionState = {
   session: Session | null;
   loading: boolean;
@@ -38,12 +40,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
     const { data, error } = await supabase
       .from("circle_members")
-      .select("circle_id, role, status, circle:circles(id, name, organizer_id, welcome_message, welcome_photo_path, access:circle_access(active_until, max_members))")
+      .select(
+        "circle_id, role, status, circle:circles(id, name, organizer_id, welcome:circle_welcomes(message, photo_path), access:circle_access(active_until, max_members))",
+      )
       .eq("user_id", s.user.id)
       .neq("status", "removed")
       .order("joined_at", { ascending: true });
     if (error) throw error;
-    setMemberships((data ?? []) as unknown as Membership[]);
+    // The welcome is readable by active members only, so it's null while waiting.
+    type Row = Membership & { circle: Membership["circle"] & { welcome?: Welcome | Welcome[] | null } };
+    const rows = ((data ?? []) as unknown as Row[]).map(({ circle, ...rest }) => {
+      const { welcome, ...plain } = circle ?? ({} as Row["circle"]);
+      const w = Array.isArray(welcome) ? welcome[0] : welcome;
+      return {
+        ...rest,
+        circle: { ...plain, welcome_message: w?.message ?? null, welcome_photo_path: w?.photo_path ?? null },
+      } as Membership;
+    });
+    setMemberships(rows);
   }, []);
 
   useEffect(() => {
