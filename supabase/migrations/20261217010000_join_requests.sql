@@ -1,7 +1,7 @@
 -- Joining without the wait.
 --
 -- 1. The person who checks in joins straight away with the code the organizer
---    made for them. That code works once, expires in a day, and was made for
+--    made for them. That code works once, expires (a week since 20261217030000), and was made for
 --    exactly this role, so approving it again added a wait and no safety.
 --    Everyone else still waits for the organizer's approval.
 -- 2. The organizer gets a notification when someone asks to join, or when the
