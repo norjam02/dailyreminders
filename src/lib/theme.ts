@@ -36,6 +36,7 @@ export const colors = {
   error: "#9B2C2C",
   // The warm accent: streaks and celebrations. Decorative only, never text.
   warm: "#E8611A",
+  warmSoft: "#FCEADF",
 } as const;
 
 export const fonts = {
@@ -65,4 +66,13 @@ export const radius = {
   control: 14,
   card: 18,
   pill: 999,
+} as const;
+
+// A soft lift under cards, tinted navy so it stays in the Condor palette.
+export const shadow = {
+  shadowColor: "#0D2244",
+  shadowOpacity: 0.08,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
 } as const;

@@ -319,13 +319,9 @@ export default function CheckinScreen() {
 
       {plan ? <WeekRow checkins={week} zone={zone} /> : null}
 
-      {isOrganizer ? (
-        <>
-          <Gap size="lg" />
-          <Button label="Check-in settings" variant="secondary" onPress={() => router.push("/plan")} />
-          <Button label="My Circle" variant="secondary" onPress={() => router.push("/members")} />
-        </>
-      ) : null}
+      <Gap size="lg" />
+      {isOrganizer ? <Button label="Check-in settings" variant="secondary" onPress={() => router.push("/plan")} /> : null}
+      <Button label="My Circle" variant="secondary" onPress={() => router.push("/members")} />
 
       <Gap size="lg" />
       <T tone="muted" center>

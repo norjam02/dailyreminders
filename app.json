@@ -55,7 +55,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "DailyPulse uses the camera so you can send a photo or selfie when you check in.",
+          "cameraPermission": "DailyPulse uses the camera so you can send a photo or selfie when you check in, or take your circle's welcome photo.",
           "photosPermission": false,
           "microphonePermission": false
         }

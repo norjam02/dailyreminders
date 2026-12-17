@@ -8,8 +8,9 @@ import * as Notifications from "expo-notifications";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { LaunchWelcome } from "@/components/welcome";
 import { registerForPush } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
@@ -25,9 +26,19 @@ function Navigator() {
   });
   const ready = fontsLoaded && !loading;
 
+  // The launch screen stays up until the circle's welcome is ready, so the
+  // welcome appears straight after it. Never more than a few seconds.
+  const [welcomeDecided, setWelcomeDecided] = useState(false);
+  const decideWelcome = useCallback(() => setWelcomeDecided(true), []);
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+    if (!ready) return;
+    if (welcomeDecided) {
+      SplashScreen.hideAsync();
+      return;
+    }
+    const fallback = setTimeout(() => SplashScreen.hideAsync(), 2500);
+    return () => clearTimeout(fallback);
+  }, [ready, welcomeDecided]);
 
   // Register this device once the person is in a circle.
   const userId = session?.user.id;
@@ -80,7 +91,9 @@ function Navigator() {
         <Stack.Screen name="invite" options={{ title: "Invite someone" }} />
         <Stack.Screen name="members" options={{ title: "My Circle" }} />
         <Stack.Screen name="subscribe" options={{ title: "Subscribe" }} />
+        <Stack.Screen name="welcome-edit" options={{ title: "Welcome screen" }} />
       </Stack>
+      <LaunchWelcome onDecided={decideWelcome} />
     </>
   );
 }
