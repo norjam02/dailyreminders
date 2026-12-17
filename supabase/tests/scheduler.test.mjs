@@ -111,7 +111,7 @@ describe("a normal day that ends in a late check-in", () => {
   test("when the wait runs out, the check-in is missed and the organizer is alerted", async () => {
     await tick("2026-11-16T17:00:00Z");
     assert.deepEqual(await newMessages(), [
-      ["organizer", "Mom hasn't checked in", "The 10:00 AM check-in is still open. A call might be good."],
+      ["organizer", "Mom hasn't checked in", "Nothing yet from the 10:00 AM check-in. A call might be good."],
     ]);
     assert.equal((await checkin(slot)).status, "missed");
   });
@@ -121,7 +121,7 @@ describe("a normal day that ends in a late check-in", () => {
     assert.deepEqual(await newMessages(), []);
     await tick("2026-11-16T17:15:00Z");
     assert.deepEqual(await newMessages(), [
-      ["caregiver", "Mom hasn't checked in", "The 10:00 AM check-in is still open. A call might be good."],
+      ["caregiver", "Mom hasn't checked in", "Nothing yet from the 10:00 AM check-in. A call might be good."],
     ]);
     await tick("2026-11-16T17:30:00Z");
     assert.deepEqual(await newMessages(), []);
@@ -185,7 +185,7 @@ describe("a persistent day with Later", () => {
     assert.deepEqual(messages.at(-1), [
       "organizer",
       "Mom hasn't checked in",
-      "The 10:00 AM check-in is still open. A call might be good.",
+      "Nothing yet from the 10:00 AM check-in. A call might be good.",
     ]);
   });
 
@@ -202,6 +202,12 @@ describe("a persistent day with Later", () => {
 
 describe("changing the plan", () => {
   test("new times replace upcoming check-ins that have not started", async () => {
+    // The trigger compares with the real clock, and these test days are in the
+    // past, so move the waiting check-in to tomorrow-for-real first.
+    await db.query(
+      "update public.checkins set scheduled_for = now() + interval '1 day' where circle_id = $1 and status = 'pending' and prompted_at is null",
+      [circle],
+    );
     await as(
       users.organizer,
       "update public.checkin_plans set times = array['08:00','20:00']::time[] where circle_id = $1",
@@ -264,7 +270,7 @@ describe("a parent who is the organizer", () => {
     await newMessages();
     await tick("2026-11-20T18:00:00Z");
     assert.deepEqual(await newMessages(), [
-      ["son", "Ruth hasn't checked in", "The 10:00 AM check-in is still open. A call might be good."],
+      ["son", "Ruth hasn't checked in", "Nothing yet from the 10:00 AM check-in. A call might be good."],
     ]);
   });
 

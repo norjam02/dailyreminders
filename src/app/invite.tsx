@@ -1,4 +1,5 @@
-// The organizer makes a one-time join code and shares it.
+// The organizer makes a one-time join code and shares it. The message differs for the person who
+// checks in, who didn't choose the app and may never have heard of it.
 
 import * as Clipboard from "expo-clipboard";
 import * as Linking from "expo-linking";
@@ -19,6 +20,8 @@ export default function Invite() {
   const parentName = current?.circle.name ?? "them";
 
   const [hasParent, setHasParent] = useState(true);
+  // The person who checks in, when it isn't the organizer: they may need a new code for a new phone.
+  const [checker, setChecker] = useState<string | null>(null);
   const [count, setCount] = useState(0);
   const [role, setRole] = useState<MemberRole | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -31,17 +34,22 @@ export default function Invite() {
       if (!circleId) return;
       supabase
         .from("circle_members")
-        .select("user_id, role")
+        .select("user_id, role, profile:profiles(display_name)")
         .eq("circle_id", circleId)
         .neq("status", "removed")
         .then(({ data }) => {
-          const people = data ?? [];
+          const people = (data ?? []) as unknown as {
+            user_id: string;
+            role: MemberRole;
+            profile: { display_name: string } | null;
+          }[];
           setCount(people.length);
-          const present = people.some((p) => p.role === "parent");
-          setHasParent(present);
-          setRole((r) => r ?? (present ? "family" : "parent"));
+          const parent = people.find((p) => p.role === "parent");
+          setHasParent(!!parent);
+          setChecker(parent && current?.role !== "parent" ? parent.profile?.display_name ?? parentName : null);
+          setRole((r) => r ?? (!parent ? "parent" : people.length < memberLimit ? "family" : parent.user_id !== current?.circle.organizer_id ? "parent" : null));
         });
-    }, [circleId]),
+    }, [circleId, current?.role, current?.circle.organizer_id, parentName, memberLimit]),
   );
 
   if (!isOrganizer || !circleId) {
@@ -62,7 +70,7 @@ export default function Invite() {
     );
   }
 
-  if (count >= memberLimit && !code) {
+  if (count >= memberLimit && !code && !checker) {
     return (
       <Screen>
         <T variant="heading">Your circle is full</T>
@@ -80,15 +88,28 @@ export default function Invite() {
   }
 
   const isParent = current?.role === "parent";
+  const full = count >= memberLimit;
   const options: { role: MemberRole; label: string; description: string }[] = [
-    ...(hasParent
+    ...(!hasParent
+      ? [{ role: "parent" as const, label: parentName, description: "The person who checks in each day." }]
+      : checker
+        ? [
+            {
+              role: "parent" as const,
+              label: `A new code for ${checker}`,
+              description: `For a new phone, or if ${checker} signed out. Their old phone stops getting check-ins once this code is used.`,
+            },
+          ]
+        : []),
+    ...(full
       ? []
-      : [{ role: "parent" as const, label: parentName, description: "The person who checks in each day." }]),
-    {
-      role: "family",
+      : [
+          {
+      role: "family" as const,
       label: isParent ? "Someone who looks out for you" : `Someone who looks out for ${parentName}`,
       description: "A caregiver, support worker, friend, or family member. They see check-ins and hear if one is missed.",
-    },
+          },
+        ]),
   ];
 
   async function makeCode() {
@@ -102,26 +123,50 @@ export default function Invite() {
     setCode(data as string);
   }
 
-  const message = code
-    ? [
-        `You're invited to join ${parentName}'s DailyPulse circle.`,
-        "",
-        DOWNLOAD_URL
-          ? `1. Get the free DailyPulse app: ${DOWNLOAD_URL}`
-          : "1. Get the free DailyPulse app from the App Store or Google Play.",
-        `2. Tap this link to join: ${Linking.createURL("/join", { queryParams: { code } })}`,
-        `   Or open the app, tap "I have a join code", and enter ${code}`,
-        "",
-        "The code works once and expires in a week.",
-      ].join("\n")
+  const getApp = DOWNLOAD_URL
+    ? `1. Get the free DailyPulse app: ${DOWNLOAD_URL}`
+    : "1. Get the free DailyPulse app from the App Store or Google Play.";
+  const toJoin = code
+    ? `2. Open it, tap "I was sent a join code", and type ${code}`
     : "";
+  const joinLink = code ? `Or tap this link once the app is installed: ${Linking.createURL("/join", { queryParams: { code } })}` : "";
+  const forChecker = role === "parent";
+  const checkerName = checker ?? parentName;
+  const message = !code
+    ? ""
+    : forChecker
+      ? [
+          checker
+            ? `Hi ${checkerName}, here's a new DailyPulse code so your check-ins come to this phone.`
+            : `Hi ${checkerName}, I set up DailyPulse so I know you're OK each day. It's free for you, with no account or password.`,
+          "",
+          getApp,
+          toJoin,
+          "",
+          "You'll get a reminder at your check-in time. One tap tells us you're OK.",
+          joinLink,
+          "",
+          "The code works once and lasts a week.",
+        ].join("\n")
+      : [
+          `I've set up DailyPulse for ${parentName}, and I'd like you in the circle. You'll see their daily check-ins and hear if one is missed.`,
+          "",
+          getApp,
+          toJoin,
+          "",
+          "I'll approve you once you join.",
+          joinLink,
+          "",
+          "The code works once and lasts a week.",
+        ].join("\n");
 
   if (code) {
     return (
       <Screen>
         <T tone="muted">
-          Share this with the person joining. The message includes a link to get the app and this code. The code works
-          once and expires in a week.
+          {forChecker
+            ? `Send this to ${checkerName}. The message says how to get the app and enter the code. It works once and lasts a week.`
+            : "Send this to the person joining. The message says how to get the app and enter the code. It works once and lasts a week."}
         </T>
         <Card>
           <Text style={styles.code} accessibilityLabel={`Code ${code.split("").join(" ")}`}>
@@ -138,11 +183,21 @@ export default function Invite() {
           }}
         />
         <T tone="muted">
-          {role === "parent"
-            ? "They're in as soon as they use the code, and you'll get a notification."
+          {forChecker
+            ? checker
+              ? `Check-ins move to ${checkerName}'s new phone as soon as they use the code, and you'll get a notification.`
+              : `${checkerName} is in as soon as they use the code, and you'll get a notification. Daily check-ins start at the next time you picked.`
             : "You'll get a notification when they join, and you approve them under My Circle."}
         </T>
-        <Button label="Make another code" variant="quiet" onPress={() => setCode(null)} />
+        <Button label="Done" variant="secondary" onPress={() => router.back()} />
+        <Button
+          label="Make another code"
+          variant="quiet"
+          onPress={() => {
+            setCode(null);
+            setRole(full ? role : "family");
+          }}
+        />
       </Screen>
     );
   }

@@ -59,19 +59,7 @@ export type Checkin = {
   prompted_at: string | null;
   responded_at: string | null;
   response_mode: CheckinMode | null;
+  // The message the person typed when they checked in, if any.
   quick_reply: string | null;
   photo_path: string | null;
 };
-
-
-export const STARTER_REPLIES = [
-  "Love you!",
-  "I'm on it",
-  "Thanks for checking",
-  "Doing fine",
-  "Another day",
-  "Grateful for you",
-];
-
-export const MAX_REPLIES = 4;
-export const REPLY_LENGTH = 50;

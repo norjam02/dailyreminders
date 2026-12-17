@@ -44,3 +44,7 @@ example
 
 # Firebase service account keys (never commit)
 *firebase-adminsdk*.json
+
+# Android Firebase config: kept out of the public repo; EAS gets it from the
+# GOOGLE_SERVICES_JSON secret file (see app.config.js)
+google-services.json

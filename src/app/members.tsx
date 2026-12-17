@@ -5,22 +5,20 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
 
-import { Button, Card, ErrorText, Screen, SignOutButton, T } from "@/components/ui";
-import { openManageSubscription, PURCHASES_AVAILABLE } from "@/lib/billing";
+import { Button, Card, DeleteAccountButton, ErrorText, Screen, SignOutButton, T } from "@/components/ui";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
 import type { Member } from "@/lib/types";
 
 export default function Members() {
-  const { session, current, isOrganizer, memberLimit, refresh, signOut } = useSession();
+  const { session, current, isOrganizer, memberLimit, refresh } = useSession();
   const circleId = current?.circle.id;
   const organizerId = current?.circle.organizer_id;
 
   const [members, setMembers] = useState<Member[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const viewerIsParent = current?.role === "parent";
   const personName = current?.circle.name ?? "them";
 
@@ -61,7 +59,9 @@ export default function Members() {
         ? "You'll stop getting check-ins and alerts."
         : pending
           ? `${name} won't join the circle.`
-          : `${name} will stop getting check-ins and alerts.`,
+          : member.role === "parent"
+            ? `Daily check-ins stop until someone joins with a new code to check in. Past check-ins stay. If ${name} has a new phone, send a new code from Invite instead.`
+            : `${name} will stop getting check-ins and alerts.`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -88,33 +88,6 @@ export default function Members() {
     );
   }
 
-  function deleteAccount() {
-    Alert.alert(
-      "Delete your account?",
-      isOrganizer
-        ? "This deletes your account and the circle you set up, with its check-ins and photos, for everyone in it. It can't be undone. If you pay for a subscription, cancel it in your phone's App Store or Google Play settings too."
-        : "This deletes your account and removes you from the circle. It can't be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        ...(isOrganizer && PURCHASES_AVAILABLE && session
-          ? [{ text: "Cancel my subscription first", onPress: () => openManageSubscription(session.user.id) }]
-          : []),
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: async () => {
-            setDeleting(true);
-            setError(null);
-            const { error: fnError } = await supabase.functions.invoke("delete-account", { body: {} });
-            setDeleting(false);
-            if (fnError) return setError("Couldn't delete your account. Check your connection and try again.");
-            await signOut();
-          },
-        },
-      ],
-    );
-  }
-
   const waiting = members.filter((m) => m.status === "pending");
   const active = members.filter((m) => m.status === "active");
 
@@ -123,7 +96,7 @@ export default function Members() {
       {isOrganizer ? (
         <>
           <Button label="Invite someone" onPress={() => router.push("/invite")} />
-          <Button label="Welcome screen" variant="secondary" onPress={() => router.push("/welcome-edit")} />
+          <Button label="Welcome photo and message" variant="secondary" onPress={() => router.push("/welcome-edit")} />
         </>
       ) : null}
       <ErrorText message={error} />
@@ -163,7 +136,8 @@ export default function Members() {
         {active.map((m) => {
           const isMe = m.user_id === session?.user.id;
           const isOrg = m.user_id === organizerId;
-          const canRemove = isOrganizer ? !isMe : isMe;
+          // The person who checks in can't leave with one tap: check-ins would stop silently.
+          const canRemove = isOrganizer ? !isMe : isMe && m.role !== "parent";
           return (
             <Card key={m.user_id}>
               <View style={styles.row}>
@@ -193,8 +167,8 @@ export default function Members() {
         })}
       </View>
 
-      <SignOutButton disabled={deleting} />
-      <Button label="Delete my account" variant="quiet" onPress={deleteAccount} busy={deleting} />
+      <SignOutButton />
+      <DeleteAccountButton onError={setError} />
     </Screen>
   );
 }

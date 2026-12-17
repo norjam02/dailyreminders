@@ -17,8 +17,9 @@ import { colors, fonts, radius, space } from "@/lib/theme";
 export const WELCOME_BUCKET = "welcome-photos";
 export const WELCOME_LENGTH = 120;
 
-// How long the welcome stays up, unless it's tapped away sooner.
-const SHOW_MS = 3200;
+// How long the welcome stays up, unless it's closed sooner. With a screen reader on it stays
+// until closed, so there's time to hear it.
+const SHOW_MS = 6000;
 // How long to wait for the photo before showing the welcome without it.
 const PHOTO_WAIT_MS = 1500;
 
@@ -69,12 +70,14 @@ export function WelcomeCard({
 }
 
 // Shown once each time the app opens, for people active in a circle whose
-// organizer has set a welcome. Tap anywhere to close it early. onDecided runs
+// organizer has set a welcome. Tap anywhere, or Continue, to close it. onDecided runs
 // once the welcome is ready to show, or once it's clear there's none, so the
 // launch screen can stay up until then.
 let shownThisLaunch = false;
+// Set while one launch is getting the welcome ready, so a second render doesn't start another.
+let preparing = false;
 
-export function LaunchWelcome({ onDecided }: { onDecided: () => void }) {
+export function LaunchWelcome({ onDecided, onClosed }: { onDecided: () => void; onClosed?: () => void }) {
   const { session, current } = useSession();
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
@@ -87,22 +90,29 @@ export function LaunchWelcome({ onDecided }: { onDecided: () => void }) {
   const [visible, setVisible] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const circle = current?.circle;
+  // Plain values only: the circle object is replaced each time memberships reload, which used to
+  // cancel the welcome before it appeared.
+  const circleId = current?.circle.id;
+  const organizerId = current?.circle.organizer_id;
   const active = current?.status === "active";
-  const message = circle?.welcome_message ?? null;
-  const photoPath = circle?.welcome_photo_path ?? null;
+  const message = current?.circle.welcome_message ?? null;
+  const photoPath = current?.circle.welcome_photo_path ?? null;
   const userId = session?.user.id;
 
   useEffect(() => {
-    if (shownThisLaunch || !active || !circle || !userId || (!message && !photoPath)) {
+    if (shownThisLaunch || preparing) return;
+    if (!active || !circleId || !organizerId || !userId || (!message && !photoPath)) {
+      // Decided once per launch: someone who joins after opening the app has just seen who set
+      // it up for them, and gets the welcome next time.
+      shownThisLaunch = true;
       onDecided();
+      onClosed?.();
       return;
     }
-    shownThisLaunch = true;
-    let cancelled = false;
+    preparing = true;
     (async () => {
       const [profiles, signed] = await Promise.all([
-        supabase.from("profiles").select("id, display_name").in("id", [userId, circle.organizer_id]),
+        supabase.from("profiles").select("id, display_name").in("id", [userId, organizerId]),
         photoPath
           ? supabase.storage.from(WELCOME_BUCKET).createSignedUrl(photoPath, 600)
           : Promise.resolve({ data: null }),
@@ -113,22 +123,31 @@ export function LaunchWelcome({ onDecided }: { onDecided: () => void }) {
       if (photoUri) {
         await Promise.race([Image.prefetch(photoUri), new Promise((r) => setTimeout(r, PHOTO_WAIT_MS))]).catch(() => {});
       }
-      if (cancelled) return onDecided();
       setContent({
         photoUri,
         message,
         viewerName: rows.find((p) => p.id === userId)?.display_name ?? null,
         // No "From you" on the organizer's own phone.
-        fromName: circle.organizer_id === userId ? null : (rows.find((p) => p.id === circle.organizer_id)?.display_name ?? null),
+        fromName: organizerId === userId ? null : (rows.find((p) => p.id === organizerId)?.display_name ?? null),
       });
+      shownThisLaunch = true;
       setVisible(true);
       onDecided();
-      timer.current = setTimeout(() => setVisible(false), SHOW_MS);
-    })().catch(onDecided);
-    return () => {
-      cancelled = true;
-    };
-  }, [active, circle, userId, message, photoPath, onDecided]);
+      if (!(await AccessibilityInfo.isScreenReaderEnabled().catch(() => false))) {
+        timer.current = setTimeout(() => {
+          setVisible(false);
+          onClosed?.();
+        }, SHOW_MS);
+      }
+    })()
+      .catch(() => {
+        onDecided();
+        onClosed?.();
+      })
+      .finally(() => {
+        preparing = false;
+      });
+  }, [active, circleId, organizerId, userId, message, photoPath, onDecided, onClosed]);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -144,19 +163,32 @@ export function LaunchWelcome({ onDecided }: { onDecided: () => void }) {
 
   if (!visible || !content) return null;
 
+  function close() {
+    if (timer.current) clearTimeout(timer.current);
+    setVisible(false);
+    onClosed?.();
+  }
+
   return (
     <Animated.View
       entering={reduceMotion ? undefined : FadeIn.duration(250)}
       exiting={reduceMotion ? undefined : FadeOut.duration(350)}
       style={[StyleSheet.absoluteFill, styles.overlay]}
+      accessibilityViewIsModal
     >
       <Pressable
         style={[styles.fill, { paddingTop: insets.top, paddingBottom: insets.bottom }]}
-        onPress={() => setVisible(false)}
-        accessibilityRole="button"
-        accessibilityHint="Closes the welcome"
+        onPress={close}
+        accessible={false}
       >
         <WelcomeCard {...content} />
+        <Pressable
+          onPress={close}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.continue, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={styles.continueLabel}>Continue</Text>
+        </Pressable>
       </Pressable>
     </Animated.View>
   );
@@ -171,7 +203,17 @@ const styles = StyleSheet.create({
   plain: { backgroundColor: colors.warmSoft, justifyContent: "center" },
   heart: { alignItems: "center", marginBottom: space.lg },
   words: { padding: space.lg, gap: space.sm },
-  scrim: { backgroundColor: "rgba(0, 0, 0, 0.45)" },
+  // Dark enough that white words read on any photo.
+  scrim: { backgroundColor: "rgba(0, 0, 0, 0.6)" },
+  continue: {
+    margin: space.lg,
+    minHeight: 56,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  continueLabel: { fontFamily: fonts.bold, fontSize: 20, color: colors.onPrimary },
   hello: { fontFamily: fonts.display, fontSize: 36, lineHeight: 44, color: colors.ink },
   helloCompact: { fontSize: 26, lineHeight: 32 },
   message: { fontFamily: fonts.regular, fontSize: 24, lineHeight: 32, color: colors.ink },

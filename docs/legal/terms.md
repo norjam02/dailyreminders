@@ -20,7 +20,7 @@ A **circle** is one person who checks in and the people who look out for them. T
 
 - **Who can sign up.** You must be 18 or older to use DailyPulse. It isn't for children under 13, and we don't knowingly collect their information. If we learn a child under 13 is using it, we'll delete their information.
 - **Organizers** choose the check-in settings, invite people, approve or remove them, and pay the subscription. Each account can set up one circle.
-- **Joining.** People join a circle with a one-time code from the organizer and are added once the organizer approves them.
+- **Joining.** People join a circle with a one-time code from the organizer. The person who checks in joins as soon as they enter their code; everyone else is added once the organizer approves them. A new code for the person who checks in moves their check-ins to the phone that uses it.
 - **Circle size.** A circle holds up to 4 or up to 10 people, depending on the plan, counting everyone in it, including the organizer and the person who checks in.
 - **Your account.** Keep your phone and email secure, and give us accurate information. You're responsible for what happens in your account.
 
@@ -36,17 +36,17 @@ Downloading DailyPulse, signing up, and choosing settings are free. A circle nee
 - **One subscription, one circle.** A subscription covers the one circle the organizer set up.
 - **Billing.** You pay through your Apple App Store or Google Play account, under that store's terms. Prices may vary by country, and the store may add taxes.
 - **Automatic renewal.** Your subscription renews automatically every month or every year, matching the plan you bought, at the then-current price, until you cancel. To avoid the next charge, cancel at least 24 hours before the renewal date in your App Store or Google Play account settings. Deleting the app or your DailyPulse account doesn't cancel your subscription; cancel it in the store first. Once a year, and 7 to 30 days before any price change, we'll email the organizer what they pay, how often, and how to cancel. We also email the organizer when the subscription starts, changes plan, is cancelled, has a payment problem, or ends.
-- **After you cancel,** your circle stays active until the end of the period you've paid for.
+- **After you cancel,** your circle stays active until the end of the period you've paid for. After that, reminders and missed check-in alerts stop for everyone in the circle until it's subscribed again.
 - **Refunds** are handled by Apple or Google under their policies. We can't issue refunds for store purchases.
 - **Price changes.** We'll tell you before a price change takes effect, and the stores may ask you to agree to it.
 - **Pilot and promotional codes** turn a circle on for a stated time at no charge. They can't be sold or exchanged for money, and we may end a code's use at any time.
 
 ## 5. Your content and privacy
 
-Your content is what you add to DailyPulse: check-ins, photos, quick replies, notes, and names.
+Your content is what you add to DailyPulse: check-ins, photos, messages, notes, and names.
 
 - **You own your content.** You give Condor permission to store it, process it, and show it to the people in your circle, only to run, secure, support, and improve DailyPulse, and to follow the law. We don't sell it or use it for advertising.
-- **Who sees it.** Check-ins, photos, and replies are visible to the active members of the circle. Removing someone from a circle stops them seeing anything new. If the organizer deletes the circle, everyone's check-ins and photos in it are deleted.
+- **Who sees it.** Check-ins, photos, messages, the circle's welcome, and any phone number to call are visible to the active members of the circle. Removing someone from a circle stops them seeing anything new. If the organizer deletes the circle, everyone's check-ins and photos in it are deleted.
 - **Photos of other people.** Only take and share photos you have the right to share.
 - Our [Privacy Policy](privacy.html) explains what we collect, how we use it, and how long we keep it.
 

@@ -1,11 +1,14 @@
 // Shared building blocks. Big touch targets (56 pt minimum) and large text.
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Alert,
+  Linking,
   Platform,
   ActivityIndicator,
+  AppState,
+  KeyboardAvoidingView,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -19,7 +22,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 
+import { openManageSubscription, PURCHASES_AVAILABLE } from "@/lib/billing";
+import { PRIVACY_URL, TERMS_URL } from "@/lib/links";
+import { notificationsAllowed } from "@/lib/push";
 import { useSession } from "@/lib/session";
+import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, shadow, space, type } from "@/lib/theme";
 
 export function Screen({
@@ -38,6 +45,8 @@ export function Screen({
 }) {
   return (
     <SafeAreaView style={styles.safe} edges={topInset ? ["top", "bottom", "left", "right"] : ["bottom", "left", "right"]}>
+      {/* iOS moves the scroll view's content above the keyboard by itself; Android needs this. */}
+      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === "android" ? "padding" : undefined}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.content}
@@ -54,6 +63,7 @@ export function Screen({
       ) : (
         <View style={[styles.content, styles.fill]}>{children}</View>
       )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -191,7 +201,7 @@ export function Choice({
   );
 }
 
-// A compact selectable chip, for hours and quick replies. `single` marks a
+// A compact selectable chip, for hours and other short choices. `single` marks a
 // pick-one group, so screen readers say "radio button", not "checkbox".
 export function Chip({
   label,
@@ -230,6 +240,32 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
       {hint ? <T tone="muted">{hint}</T> : null}
       <View style={styles.sectionBody}>{children}</View>
     </View>
+  );
+}
+
+// Shown when this phone won't show DailyPulse's notifications, which is the whole point of the
+// app. Checks again whenever the app comes back from Settings.
+export function NotificationsOffCard({ checksIn }: { checksIn: boolean }) {
+  const [state, setState] = useState<"on" | "off" | "unknown">("unknown");
+  useEffect(() => {
+    const check = () => notificationsAllowed().then(setState).catch(() => {});
+    check();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") check();
+    });
+    return () => sub.remove();
+  }, []);
+  if (state !== "off") return null;
+  return (
+    <Card tone="attention">
+      <T variant="heading">Notifications are off</T>
+      <T>
+        {checksIn
+          ? "Turn on notifications for DailyPulse so you get your daily reminder. Without them, your circle may be told you missed a check-in."
+          : "Turn on notifications for DailyPulse so you hear if a check-in is missed."}
+      </T>
+      <Button label="Open Settings" onPress={() => Linking.openSettings()} />
+    </Card>
   );
 }
 
@@ -318,8 +354,9 @@ export function IconButton({ name, label, onPress }: { name: IconName; label: st
 // Sign out, after a confirmation. People who joined with a code have no email,
 // so signing out means asking for a new code; the warning says so.
 export function SignOutButton({ disabled }: { disabled?: boolean }) {
-  const { session, signOut } = useSession();
+  const { session, current, signOut } = useSession();
   const anonymous = !!session?.user.is_anonymous;
+  const checksIn = current?.role === "parent" && current.status === "active";
   return (
     <Button
       label="Sign out"
@@ -328,16 +365,80 @@ export function SignOutButton({ disabled }: { disabled?: boolean }) {
       onPress={() =>
         Alert.alert(
           "Sign out?",
-          anonymous
-            ? "You joined with a code, so you'll need a new code from your circle to get back in."
-            : "You can sign back in any time with a code sent to your email.",
+          anonymous && checksIn
+            ? "You won't get your daily reminders on this phone. To come back, ask the person who set up your circle for a new code. Until then, they'll be told each day you don't check in."
+            : anonymous
+              ? "You joined with a code, so you'll need a new code from your circle to get back in."
+              : "You can sign back in any time with a code sent to your email.",
           [
-            { text: "Cancel", style: "cancel" },
+            { text: anonymous && checksIn ? "Stay signed in" : "Cancel", style: "cancel" },
             { text: "Sign out", style: "destructive", onPress: () => void signOut() },
           ],
         )
       }
     />
+  );
+}
+
+// Delete the account, after a confirmation (App Store guideline 5.1.1(v)).
+// Shown wherever someone can end up, including before they're in a circle.
+export function DeleteAccountButton({ onError }: { onError?: (message: string) => void }) {
+  const { session, current, isOrganizer, signOut } = useSession();
+  const [deleting, setDeleting] = useState(false);
+  const checksIn = current?.role === "parent" && current.status === "active" && !isOrganizer;
+
+  function confirm() {
+    Alert.alert(
+      "Delete your account?",
+      isOrganizer
+        ? "This deletes your account and the circle you set up, with its check-ins and photos, for everyone in it. It can't be undone. If you pay for a subscription, cancel it in your phone's App Store or Google Play settings too."
+        : checksIn
+          ? "This deletes your account and the photos and messages you've sent, and your daily check-ins stop. The person who set up your circle will be told. It can't be undone."
+          : current
+            ? "This deletes your account and removes you from the circle. It can't be undone."
+            : "This deletes your account. It can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        ...(isOrganizer && PURCHASES_AVAILABLE && session
+          ? [{ text: "Cancel my subscription first", onPress: () => openManageSubscription(session.user.id) }]
+          : []),
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeleting(true);
+            const { error } = await supabase.functions.invoke("delete-account", { body: {} });
+            setDeleting(false);
+            if (error) {
+              const message = "Couldn't delete your account. Check your connection and try again.";
+              return onError ? onError(message) : Alert.alert(message);
+            }
+            await signOut();
+          },
+        },
+      ],
+    );
+  }
+
+  if (!session) return null;
+  return <Button label="Delete my account" variant="quiet" onPress={confirm} busy={deleting} />;
+}
+
+// "By continuing, you agree to the Terms of Use and acknowledge the Privacy
+// Policy", with both as links. Shown where people first start using the app.
+export function LegalLine({ action }: { action: string }) {
+  return (
+    <Text style={[type.small, { color: colors.muted }]}>
+      By {action}, you agree to the{" "}
+      <Text style={styles.link} accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)}>
+        Terms of Use
+      </Text>{" "}
+      and acknowledge the{" "}
+      <Text style={styles.link} accessibilityRole="link" onPress={() => Linking.openURL(PRIVACY_URL)}>
+        Privacy Policy
+      </Text>
+      .
+    </Text>
   );
 }
 
@@ -414,6 +515,7 @@ const styles = StyleSheet.create({
     ...shadow,
   },
   error: { marginTop: space.xs },
+  link: { textDecorationLine: "underline", color: colors.primary },
   iconButton: {
     width: 48,
     height: 48,

@@ -10,7 +10,9 @@ Email [support@condorllc.org](mailto:support@condorllc.org). Tell us what phone 
 
 **I'm not getting reminders or alerts.** Make sure notifications for DailyPulse are turned on in your phone's settings, and that the phone has signal or Wi-Fi. On Android, check that battery saving isn't stopping DailyPulse.
 
-**How do I join a circle?** Get the free DailyPulse app, open it, tap "I have a join code," and enter the code the organizer sent you. The organizer then approves you.
+**How do I join a circle?** Get the free DailyPulse app, open it, tap "I was sent a join code," and enter the code you were sent. If you're the person who checks in, you're in right away. Anyone else is added once the organizer approves them.
+
+**I got a new phone, or signed out.** Ask the person who set up your circle for a new code. They make it under Invite. Your check-ins move to the phone that uses it, and your history stays.
 
 **How do I cancel my subscription?** Subscriptions are paid through the App Store or Google Play, so cancel them there. On iPhone: Settings, your name, Subscriptions. On Android: Google Play, your profile, Payments and subscriptions, Subscriptions. Deleting the app or your account doesn't cancel it.
 

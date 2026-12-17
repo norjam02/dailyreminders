@@ -191,11 +191,16 @@ describe("circles and joining", () => {
     await assert.rejects(as(users.child, "select * from public.invite_attempts"), /permission denied/);
   });
 
-  test("a circle cannot get a second parent", async () => {
-    await assert.rejects(
-      as(users.child, "select public.create_invite($1, 'parent')", [circle]),
-      /already checks in/,
+  test("only the newest code for the person who checks in works", async () => {
+    const first = await value(users.child, "select public.create_invite($1, 'parent')", [circle]);
+    const second = await value(users.child, "select public.create_invite($1, 'parent')", [circle]);
+    const open = await db.query(
+      "select code from public.invites where circle_id = $1 and role = 'parent' and redeemed_at is null and expires_at > now()",
+      [circle],
     );
+    assert.deepEqual(open.rows.map((r) => r.code), [second]);
+    assert.notEqual(first, second);
+    await db.query("update public.invites set expires_at = now() where code = $1", [second]);
   });
 
   test("someone else who joins waits for approval, and the organizer is told", async () => {
@@ -325,17 +330,17 @@ describe("circles and joining", () => {
       );
     });
 
-    test("a quick reply must be one of the choices", async () => {
+    test("a typed message can be at most 200 characters", async () => {
       await assert.rejects(
-        as(users.parent, "select public.respond_checkin($1, 'button', 'Go away')", [first]),
-        /not one of the choices/,
+        as(users.parent, "select public.respond_checkin($1, 'button', $2)", [first, "x".repeat(201)]),
+        /200 characters/,
       );
     });
 
-    test("the parent answers with the button and a quick reply", async () => {
-      await as(users.parent, "select public.respond_checkin($1, 'button', 'Love you!')", [first]);
+    test("the parent answers with the button and a message of their own", async () => {
+      await as(users.parent, "select public.respond_checkin($1, 'button', $2)", [first, "  Off to   the farmers market!  "]);
       const row = await as(users.child, "select status, response_mode, quick_reply from public.checkins where id = $1", [first]);
-      assert.deepEqual(row.rows, [{ status: "done", response_mode: "button", quick_reply: "Love you!" }]);
+      assert.deepEqual(row.rows, [{ status: "done", response_mode: "button", quick_reply: "Off to the farmers market!" }]);
       await assert.rejects(
         as(users.parent, "select public.respond_checkin($1, 'button')", [first]),
         /already done/,
@@ -394,8 +399,8 @@ describe("circles and joining", () => {
 
     test("the organizer uploads a welcome photo and sets the message", async () => {
       await as(users.child, "insert into storage.objects (bucket_id, name) values ('welcome-photos', $1)", [photo()]);
-      await as(users.child, "update public.circles set welcome_message = 'Morning! Love you', welcome_photo_path = $2 where id = $1", [circle, photo()]);
-      assert.equal(await value(users.parent, "select welcome_message from public.circles where id = $1", [circle]), "Morning! Love you");
+      await as(users.child, "insert into public.circle_welcomes (circle_id, message, photo_path) values ($1, 'Morning! Love you', $2)", [circle, photo()]);
+      assert.equal(await value(users.parent, "select message from public.circle_welcomes where circle_id = $1", [circle]), "Morning! Love you");
     });
 
     test("everyone active sees the welcome photo, strangers do not", async () => {
@@ -409,17 +414,17 @@ describe("circles and joining", () => {
         as(users.parent, "insert into storage.objects (bucket_id, name) values ('welcome-photos', $1)", [`${circle}/mine.jpg`]),
         /row-level security/,
       );
-      const result = await as(users.caregiver, "update public.circles set welcome_message = 'Hi' where id = $1 returning id", [circle]);
+      const result = await as(users.caregiver, "update public.circle_welcomes set message = 'Hi' where circle_id = $1 returning circle_id", [circle]);
       assert.equal(result.rows.length, 0);
     });
 
     test("the welcome photo must be in this circle's folder, and the message is short", async () => {
       await assert.rejects(
-        as(users.child, "update public.circles set welcome_photo_path = 'not-a-circle/x.jpg' where id = $1", [circle]),
+        as(users.child, "update public.circle_welcomes set photo_path = 'not-a-circle/x.jpg' where circle_id = $1", [circle]),
         /check constraint/,
       );
       await assert.rejects(
-        as(users.child, "update public.circles set welcome_message = $2 where id = $1", [circle, "x".repeat(121)]),
+        as(users.child, "update public.circle_welcomes set message = $2 where circle_id = $1", [circle, "x".repeat(121)]),
         /check constraint/,
       );
     });
@@ -518,7 +523,7 @@ describe("circles and joining", () => {
     test("their circle cannot get a second parent", async () => {
       await assert.rejects(
         as(users.selfParent, "select public.create_invite($1, 'parent')", [ownCircle]),
-        /already checks in/,
+        /check in yourself/,
       );
     });
 

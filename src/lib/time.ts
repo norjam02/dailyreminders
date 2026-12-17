@@ -17,6 +17,40 @@ export function deviceTimeZone(): string {
   return getCalendars()[0]?.timeZone ?? "America/Chicago";
 }
 
+// Minutes ahead of UTC in a zone at a moment, worked out from how the clock reads there.
+function offsetMinutes(zone: string, at: number): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(new Date(at));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"));
+  return Math.round((asUtc - Math.floor(at / 60_000) * 60_000) / 60_000);
+}
+
+// The listed zone that keeps the same clock as this one all year, so a phone set to
+// America/Detroit or America/Indiana/Indianapolis lands on Eastern, not the default.
+export function matchingUsZone(zone: string): string | null {
+  if (US_TIME_ZONES.some((z) => z.zone === zone)) return zone;
+  try {
+    const year = new Date().getUTCFullYear();
+    const jan = Date.UTC(year, 0, 15, 12);
+    const jul = Date.UTC(year, 6, 15, 12);
+    const want = [offsetMinutes(zone, jan), offsetMinutes(zone, jul)];
+    const match = US_TIME_ZONES.find(
+      (z) => offsetMinutes(z.zone, jan) === want[0] && offsetMinutes(z.zone, jul) === want[1],
+    );
+    return match?.zone ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function timeZoneLabel(zone: string): string {
   return US_TIME_ZONES.find((z) => z.zone === zone)?.label ?? zone.replace(/_/g, " ");
 }

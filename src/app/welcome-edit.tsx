@@ -83,9 +83,11 @@ export default function WelcomeEdit() {
         if (uploadError) throw uploadError;
       }
       const { error: saveError } = await supabase
-        .from("circles")
-        .update({ welcome_message: message.trim() || null, welcome_photo_path: photoPath })
-        .eq("id", circleId);
+        .from("circle_welcomes")
+        .upsert(
+          { circle_id: circleId, message: message.trim() || null, photo_path: photoPath },
+          { onConflict: "circle_id" },
+        );
       if (saveError) throw saveError;
       // The old photo is no longer used. If removing it fails, it's only a stray file.
       if (savedPath && savedPath !== photoPath) {
