@@ -183,6 +183,11 @@ export default function Subscribe() {
   const savings = yearlySavings(prices, size);
   const chosen = prices.find((p) => p.size === size && p.billing === billing);
   const trial = upgrading ? null : (chosen?.trial ?? null);
+  // The renewal terms the stores ask for: the price, how often, and how to cancel.
+  const billedTo =
+    chosen && !trial
+      ? `${chosen.price}, billed to your ${STORE_NAME} account. `
+      : `Billed to your ${STORE_NAME} account. `;
 
   const pilotCode = (
     <Section title="Have a pilot code?">
@@ -260,8 +265,10 @@ export default function Subscribe() {
             {trial && chosen
               ? `Free for ${trial}, then ${chosen.price}. Cancel before the trial ends and you won't be charged. `
               : ""}
-            You pay through your {STORE_NAME} account. Your plan renews by itself until you cancel. To stop the next
-            charge, cancel at least 1 day before it renews, in your {STORE_NAME} settings.
+            {billedTo}
+            It renews automatically every {billing === "yearly" ? "year" : "month"} until you cancel. Cancel anytime in
+            your {STORE_NAME} settings at least 24 hours before it renews. Deleting your DailyPulse account doesn&apos;t
+            cancel it.
           </T>
           {TERMS_URL || PRIVACY_URL ? (
             <View style={styles.links}>

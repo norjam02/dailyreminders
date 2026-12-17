@@ -1,4 +1,4 @@
-These terms cover your use of the DailyPulse app, offered by Condor LLC. By creating an account or using the app, you agree to them. Last updated October 9, 2026.
+These terms cover your use of the DailyPulse app, offered by Condor LLC. By creating an account or using the app, you agree to them. Last updated December 17, 2026.
 
 ## 1. Agreement
 
@@ -35,7 +35,7 @@ Downloading DailyPulse, signing up, and choosing settings are free. A circle nee
 
 - **One subscription, one circle.** A subscription covers the one circle the organizer set up.
 - **Billing.** You pay through your Apple App Store or Google Play account, under that store's terms. Prices may vary by country, and the store may add taxes.
-- **Automatic renewal.** Your subscription renews automatically at the end of each month or year, at the then-current price, until you cancel. To avoid the next charge, cancel at least 24 hours before the renewal date in your App Store or Google Play account settings. Deleting the app or your DailyPulse account doesn't cancel it. Once a year, and 7 to 30 days before any price change, we'll email the organizer what they pay, how often, and how to cancel.
+- **Automatic renewal.** Your subscription renews automatically every month or every year, matching the plan you bought, at the then-current price, until you cancel. To avoid the next charge, cancel at least 24 hours before the renewal date in your App Store or Google Play account settings. Deleting the app or your DailyPulse account doesn't cancel your subscription; cancel it in the store first. Once a year, and 7 to 30 days before any price change, we'll email the organizer what they pay, how often, and how to cancel. We also email the organizer when the subscription starts, changes plan, is cancelled, has a payment problem, or ends.
 - **After you cancel,** your circle stays active until the end of the period you've paid for.
 - **Refunds** are handled by Apple or Google under their policies. We can't issue refunds for store purchases.
 - **Price changes.** We'll tell you before a price change takes effect, and the stores may ask you to agree to it.

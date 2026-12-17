@@ -81,7 +81,11 @@ function circlePhrase(name: string | null): string {
   return name ? `${name}'s circle` : "your circle";
 }
 
-const SIGNOFF = "Questions? Reply to this email or write to support@condorllc.org.\n\nDailyPulse, from Condor LLC\n202 N Cedar Ave, Suite 1, Owatonna, MN 55060";
+// Where people write for help. Change it here, and in docs/legal, once the
+// DailyPulse support address is set up.
+export const SUPPORT_EMAIL = "support@condorllc.org";
+
+const SIGNOFF = `Questions? Reply to this email or write to ${SUPPORT_EMAIL}.\n\nDailyPulse, from Condor LLC\n202 N Cedar Ave, Suite 1, Owatonna, MN 55060`;
 
 export function annualNotice(args: {
   circleName: string | null;
@@ -166,4 +170,158 @@ export function storeStateFrom(subscriber: unknown, entitlement: string): { prod
       price,
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Emails sent when RevenueCat reports a change to someone's subscription.
+// Apple and Google already send a receipt for every charge and their own
+// notice when a card fails, so these cover what the stores don't: what the
+// circle can do now, and what happens to it.
+
+export type SubscriberKind = "welcome" | "plan_change" | "cancellation" | "billing_issue" | "expiration";
+
+// The parts of a RevenueCat webhook event we use. Field names are RevenueCat's.
+export type StoreEvent = {
+  id?: string;
+  type?: string;
+  store?: string;
+  product_id?: string;
+  new_product_id?: string;
+  period_type?: string;
+  expiration_at_ms?: number | null;
+  grace_period_expiration_at_ms?: number | null;
+  cancel_reason?: string;
+};
+
+// dailypulse_plus_yearly is Plus, billed yearly; dailypulse_monthly is
+// Standard, billed monthly. Same rule as the server's access sync.
+export function planFromProduct(product: string): Plan {
+  return { size: /plus/i.test(product) ? "plus" : "standard", billing: /year|annual/i.test(product) ? "yearly" : "monthly" };
+}
+
+export function storeFromEvent(store: string | undefined): Store | null {
+  if (store === "APP_STORE") return "apple";
+  if (store === "PLAY_STORE") return "google";
+  return null;
+}
+
+// Which email an event calls for, if any.
+export function subscriberKind(event: StoreEvent): SubscriberKind | null {
+  switch (event.type) {
+    case "INITIAL_PURCHASE":
+      return "welcome";
+    case "PRODUCT_CHANGE":
+      return event.new_product_id ? "plan_change" : null;
+    case "CANCELLATION":
+      // Only when they turned off renewal themselves. A failed charge gets the
+      // payment problem email instead, and refunds are handled by the store.
+      return event.cancel_reason === "UNSUBSCRIBE" || event.cancel_reason === "COMMITMENT_UNSUBSCRIBE"
+        ? "cancellation"
+        : null;
+    case "BILLING_ISSUE":
+      return "billing_issue";
+    case "EXPIRATION":
+      return "expiration";
+    default:
+      return null;
+  }
+}
+
+const COMPANY: Record<Store, string> = { apple: "Apple", google: "Google" };
+const ACCOUNT: Record<Store, string> = { apple: "App Store", google: "Google Play" };
+
+function people(plan: Plan): number {
+  return plan.size === "plus" ? 10 : 4;
+}
+
+function period(plan: Plan): string {
+  return plan.billing === "yearly" ? "year" : "month";
+}
+
+function email(subject: string, paragraphs: string[]): Email {
+  return { subject, text: paragraphs.join("\n\n"), html: render(paragraphs) };
+}
+
+const NO_CANCEL_ON_DELETE = "Deleting the app or your DailyPulse account doesn't cancel it.";
+
+// The email for an event, or null when the event needs none.
+export function subscriberEmail(event: StoreEvent, circleName: string | null): { kind: SubscriberKind; email: Email } | null {
+  const kind = subscriberKind(event);
+  const store = storeFromEvent(event.store);
+  if (!kind || !store) return null;
+  const product = kind === "plan_change" ? event.new_product_id! : event.product_id;
+  if (!product) return null;
+  const plan = planFromProduct(product);
+  const until = typeof event.expiration_at_ms === "number" ? formatDate(event.expiration_at_ms) : null;
+  const circle = circlePhrase(circleName);
+  const cancelHow = `To cancel, do it at least 24 hours before it renews. ${CANCEL_STEPS[store]} Or go to ${MANAGE_URLS[store]}. ${NO_CANCEL_ON_DELETE}`;
+
+  switch (kind) {
+    case "welcome": {
+      const trial = event.period_type === "TRIAL";
+      return {
+        kind,
+        email: email("Your DailyPulse circle is on", [
+          "Hi,",
+          `Thanks for subscribing. ${circle[0].toUpperCase()}${circle.slice(1)} is on, so you can invite people and daily check-ins start at the times you chose.`,
+          [
+            `Plan: ${planName(plan)}`,
+            `You pay: ${priceLine(plan, null)}, through your ${ACCOUNT[store]} account`,
+            trial && until
+              ? `Free trial: until ${until}. After that it renews automatically every ${period(plan)} until you cancel.`
+              : `Renews: automatically every ${period(plan)} until you cancel${until ? `. Next renewal: ${until}` : ""}`,
+          ].join("\n"),
+          trial
+            ? `To avoid being charged, cancel at least 24 hours before the trial ends. ${CANCEL_STEPS[store]} Or go to ${MANAGE_URLS[store]}. ${NO_CANCEL_ON_DELETE}`
+            : cancelHow,
+          "If you cancel, your circle stays on until the end of the period you've paid for.",
+          SIGNOFF,
+        ]),
+      };
+    }
+    case "plan_change":
+      return {
+        kind,
+        email: email("Your DailyPulse plan is changing", [
+          "Hi,",
+          `You've switched the DailyPulse plan for ${circle} to ${planName(plan)}, at ${priceLine(plan, null)}, through your ${ACCOUNT[store]} account. It renews automatically every ${period(plan)} until you cancel.`,
+          `${COMPANY[store]} starts the new plan either right away or at your next renewal, depending on the change. Your ${ACCOUNT[store]} subscriptions page shows the date. Once it starts, your circle can hold up to ${people(plan)} people.`,
+          cancelHow,
+          SIGNOFF,
+        ]),
+      };
+    case "cancellation":
+      return {
+        kind,
+        email: email("Your DailyPulse subscription won't renew", [
+          "Hi,",
+          `Your DailyPulse subscription for ${circle} is cancelled and won't renew.${until ? ` Your circle stays on until ${until}.` : ""} After that, daily check-ins and alerts stop for everyone in it.`,
+          "Changed your mind? Subscribe again from the Subscribe screen in DailyPulse before then, and nothing is interrupted.",
+          SIGNOFF,
+        ]),
+      };
+    case "billing_issue":
+      return {
+        kind,
+        email: email("Action needed: DailyPulse couldn't renew", [
+          "Hi,",
+          `${COMPANY[store]} couldn't charge your payment method for the DailyPulse subscription for ${circle}.`,
+          typeof event.grace_period_expiration_at_ms === "number" && event.grace_period_expiration_at_ms > Date.now()
+            ? `Your circle stays on until ${formatDate(event.grace_period_expiration_at_ms)} while ${COMPANY[store]} tries again. If the payment hasn't gone through by then, check-ins and alerts will stop.`
+            : `Check-ins and alerts are paused until the payment goes through. ${COMPANY[store]} keeps trying for a while, and your circle turns back on by itself once it does.`,
+          `To fix it, update your payment method in your ${ACCOUNT[store]} account settings. ${CANCEL_STEPS[store]} Or go to ${MANAGE_URLS[store]}.`,
+          SIGNOFF,
+        ]),
+      };
+    case "expiration":
+      return {
+        kind,
+        email: email("Your DailyPulse circle is paused", [
+          "Hi,",
+          `Your DailyPulse subscription for ${circle} has ended, so the circle is paused. Daily check-ins and alerts have stopped for everyone in it. Your circle and its settings are still saved.`,
+          "To turn it back on, open DailyPulse and subscribe again from the Subscribe screen.",
+          SIGNOFF,
+        ]),
+      };
+  }
 }
