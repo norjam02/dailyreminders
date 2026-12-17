@@ -34,6 +34,8 @@ export const colors = {
   attention: "#B24A12", // 5.4:1 on white
   attentionSoft: "#FCEFE4",
   error: "#9B2C2C",
+  // The warm accent: streaks and celebrations. Decorative only, never text.
+  warm: "#E8611A",
 } as const;
 
 export const fonts = {
