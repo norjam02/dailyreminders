@@ -1,6 +1,6 @@
 // After joining, people wait here until the organizer approves them.
 
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -41,6 +41,7 @@ export default function Waiting() {
             setChecking(false);
           }}
         />
+        <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} />
         <SignOutButton />
         <DeleteAccountButton />
       </View>

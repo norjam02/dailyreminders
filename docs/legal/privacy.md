@@ -1,4 +1,4 @@
-This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 17, 2026.
+This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 18, 2026.
 
 ## The short version
 
@@ -22,6 +22,7 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 | Notification token and phone type (iPhone or Android) | Everyone | To send notifications to the right phone |
 | Subscription status: plan, store, and end date | Apple or Google, through RevenueCat | To know whether a circle is active. We never see card or bank details. |
 | Sign-in records, such as time and IP address | Everyone | To keep accounts secure and fix problems |
+| Messages you send us from Send feedback or get help, with your name, email if you have one, circle, role, app version and phone model | Anyone who sends one | To answer you and fix problems |
 
 We don't ask for your location, contacts, or health information. Messages and photos you choose to share may include it, so share only what you're comfortable with your circle seeing. Photos can carry details your phone adds, such as where they were taken. We don't use the camera or photo library except when you take or choose a check-in photo or choose a welcome photo. A phone number is only stored if an organizer adds one, and DailyPulse never calls or texts it; it only opens your phone's dialer when you tap Call. People who check in can use DailyPulse without an email address.
 
@@ -50,7 +51,7 @@ We use your information to run, secure, support, and improve DailyPulse, and to 
 | [Expo](https://expo.dev/privacy) | Delivers notifications to phones |
 | Apple and Google | Deliver notifications, and handle purchases under their own privacy policies |
 | [RevenueCat](https://www.revenuecat.com/privacy) | Keeps track of subscriptions |
-| Google Workspace | Sends sign-in code emails |
+| Google Workspace | Sends sign-in code emails, and delivers messages you send us from the app to our support inbox |
 
 **When the law requires it.** We may share information to follow a valid legal request, or to protect someone's safety. If Condor or DailyPulse is sold or reorganized, your information may pass to the new owner under this policy.
 
@@ -62,6 +63,7 @@ We keep your information while your account is open, then delete it.
 - **Leaving or being removed from a circle** stops your access. Check-ins you already shared stay with the circle until it's deleted.
 - **Backups** may keep copies for up to 30 days before they're overwritten.
 - **Sign-in records** are kept for a limited time for security.
+- **Messages you send us from the app** are deleted from DailyPulse with your account. The copy in our support inbox is kept while we need it to help you.
 
 ## Your choices and rights
 
