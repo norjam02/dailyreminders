@@ -105,6 +105,7 @@ export default function Setup() {
       ) : null}
       <ErrorText message={error} />
       <Button label="Create the circle" onPress={create} busy={busy} />
+      <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} disabled={busy} />
       <SignOutButton disabled={busy} />
       <DeleteAccountButton onError={setError} />
     </Screen>

@@ -152,7 +152,12 @@ export function Button({
   );
 }
 
-export function Field({ label, hint, ...input }: { label: string; hint?: string } & TextInputProps) {
+export function Field({
+  label,
+  hint,
+  tall,
+  ...input
+}: { label: string; hint?: string; tall?: boolean } & TextInputProps) {
   return (
     <View style={styles.field}>
       <T variant="heading">{label}</T>
@@ -162,7 +167,7 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
         accessibilityLabel={label}
         accessibilityHint={hint}
         placeholderTextColor={colors.muted}
-        style={styles.input}
+        style={[styles.input, tall && styles.inputTall]}
       />
     </View>
   );
@@ -475,6 +480,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     marginTop: space.xs,
   },
+  // A box for a longer message: a few lines high, text starting at the top.
+  inputTall: { minHeight: 160, paddingTop: space.sm, paddingBottom: space.sm, textAlignVertical: "top" },
   choice: {
     flexDirection: "row",
     alignItems: "center",

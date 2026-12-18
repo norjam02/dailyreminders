@@ -167,6 +167,7 @@ export default function Members() {
         })}
       </View>
 
+      <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} />
       <SignOutButton />
       <DeleteAccountButton onError={setError} />
     </Screen>
