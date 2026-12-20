@@ -10,9 +10,12 @@ import { useSession } from "@/lib/session";
 import { colors, radius, space } from "@/lib/theme";
 
 export default function Index() {
-  const { session, current } = useSession();
+  const { session, current, loadError } = useSession();
 
   if (!session) return <Welcome />;
+  // A weak signal at launch mustn't look like "you have no circle", which would send the
+  // person who checks in to Join and an organizer back to Setup.
+  if (!current && loadError) return <CantReach />;
   if (!current) return <Redirect href={session.user.is_anonymous ? "/join" : "/setup"} />;
   if (current.status === "pending") return <Redirect href="/waiting" />;
   if (current.role === "parent") return <Redirect href="/checkin" />;
@@ -41,10 +44,63 @@ const CARDS: { icon: IconName; tint: "warm" | "primary" | "done"; title: string;
   },
 ];
 
+function CantReach() {
+  const { refresh } = useSession();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Screen topInset>
+      <View style={styles.middle}>
+        <T variant="display">Can&apos;t reach DailyPulse</T>
+        <T tone="muted">Check that the phone has Wi-Fi or a signal, then try again. Nothing has been lost.</T>
+      </View>
+      <Button
+        label="Try again"
+        busy={busy}
+        onPress={async () => {
+          setBusy(true);
+          await refresh().catch(() => {});
+          setBusy(false);
+        }}
+      />
+    </Screen>
+  );
+}
+
+// The two ways in. Someone who was sent a code is usually the person who checks in, and they
+// shouldn't end up at email sign-in and a paywall.
+function WaysIn() {
+  return (
+    <View style={styles.actions}>
+      <Button label="I was sent a join code" onPress={() => router.push("/join")} />
+      <Button label="Set it up for me or someone else" variant="secondary" onPress={() => router.push("/sign-in")} />
+    </View>
+  );
+}
+
 function Welcome() {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const cardWidth = width - space.lg * 2;
+
+  // At the largest text sizes the swiping cards don't fit: show the two ways in first, then
+  // the same three cards as a plain list the person can scroll.
+  if (fontScale > 1.3) {
+    return (
+      <Screen topInset>
+        <View style={styles.brand}>
+          <Icon name={icons.heart} size={30} color={colors.warm} />
+          <T variant="title">DailyPulse</T>
+        </View>
+        <WaysIn />
+        {CARDS.map((card) => (
+          <View key={card.title} style={styles.stacked} accessible accessibilityLabel={`${card.title}. ${card.body}`}>
+            <T variant="heading">{card.title}</T>
+            <T tone="muted">{card.body}</T>
+          </View>
+        ))}
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll={false} topInset>
@@ -78,12 +134,7 @@ function Welcome() {
           <View key={card.title} style={[styles.dot, i === page && styles.dotOn]} />
         ))}
       </View>
-      <View style={styles.actions}>
-        {/* Someone who was sent a code is usually the person who checks in,
-            and they shouldn't end up at email sign-in and a paywall. */}
-        <Button label="I was sent a join code" onPress={() => router.push("/join")} />
-        <Button label="Set up DailyPulse for someone" variant="secondary" onPress={() => router.push("/sign-in")} />
-      </View>
+      <WaysIn />
     </Screen>
   );
 }
@@ -100,4 +151,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.border, opacity: 0.4 },
   dotOn: { width: 24, backgroundColor: colors.primary, opacity: 1 },
   actions: { gap: space.md },
+  stacked: { gap: space.xs },
+  middle: { gap: space.sm, paddingVertical: space.xl },
 });

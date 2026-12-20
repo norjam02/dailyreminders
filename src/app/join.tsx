@@ -23,7 +23,7 @@ type Preview = {
 const BAD_CODE = "That code didn't work. Check each letter, or ask for a new code. Codes work once and last a week.";
 
 export default function Join() {
-  const { session, refresh } = useSession();
+  const { session, memberships, refresh, signOut } = useSession();
   const signedInAtStart = useRef(!!session);
   const params = useLocalSearchParams<{ code?: string }>();
   const fromLink = cleanCode(params.code ?? "");
@@ -98,6 +98,16 @@ export default function Join() {
         />
         <ErrorText message={error} />
         <Button label="Next" onPress={check} busy={busy} />
+        {/* Someone who came here by mistake, or whose code didn't work, can still set it up
+            themselves. Only offered while they have no circle, so nobody signs out of one. */}
+        {!session || (session.user.is_anonymous && memberships.length === 0) ? (
+          <Button
+            label="I'm setting it up myself"
+            variant="quiet"
+            onPress={() => (session ? signOut().then(() => router.push("/sign-in")) : router.replace("/sign-in"))}
+            disabled={busy}
+          />
+        ) : null}
         {signedInAtStart.current ? <DeleteAccountButton onError={setError} /> : null}
       </Screen>
     );
@@ -105,19 +115,33 @@ export default function Join() {
 
   const checksIn = preview.role === "parent";
   const from = preview.organizer_name;
+  // The subscriber checks in themselves, so the circle carries their own name.
+  const ownCircle = !checksIn && preview.circle_name.trim().toLowerCase() === from.trim().toLowerCase();
 
   return (
     <Screen>
       <T variant="title">
-        {checksIn ? `${from} set up DailyPulse for you` : `${from} invited you to look out for ${preview.circle_name}`}
+        {checksIn
+          ? `${from} set up DailyPulse for you`
+          : ownCircle
+            ? `${from} invited you to their circle`
+            : `${from} invited you to look out for ${preview.circle_name}`}
       </T>
       <T tone="muted">
         {checksIn
           ? preview.replaces
             ? `Welcome back. This phone will get your daily check-ins from now on. One tap each day lets ${from} know you're OK.`
-            : `Each day you'll get a reminder. One tap, or any photo, lets ${from} know you're OK. It's free for you, with no account or password.`
-          : `You'll see ${preview.circle_name}'s check-ins and hear if one is missed. ${from} approves you once you join.`}
+            : `Each day you'll get a reminder. One tap, or any photo, lets ${from} know you're OK. It's free for you, with no email or password.`
+          : ownCircle
+            ? `You'll see ${from}'s daily check-ins and hear if one is missed. ${from} approves you once you join.`
+            : `You'll see ${preview.circle_name}'s check-ins and hear if one is missed. ${from} approves you once you join.`}
       </T>
+      {checksIn ? (
+        <T tone="muted">
+          Everyone in your circle sees your check-ins, photos and messages, and is told if you miss one. You can see who
+          is in it under My Circle.
+        </T>
+      ) : null}
       <Field
         label="Your name"
         hint={
@@ -133,8 +157,8 @@ export default function Join() {
         onSubmitEditing={join}
       />
       <ErrorText message={error} />
-      <Button label="Join" onPress={join} busy={busy} />
       <LegalLine action="joining" />
+      <Button label="Join" onPress={join} busy={busy} />
       <Button
         label="Use a different code"
         variant="quiet"

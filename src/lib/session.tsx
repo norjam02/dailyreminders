@@ -3,6 +3,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { router } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
 import { signOutOfStore } from "./billing";
 import { unregisterPush } from "./push";
@@ -22,6 +23,9 @@ type SessionState = {
   isActive: boolean;
   // How many people the circle may hold (0 when it isn't on).
   memberLimit: number;
+  // The circle list couldn't be loaded (no signal, or the server didn't answer). The last
+  // list that did load is kept, so nobody is sent to Join or Setup by a weak signal.
+  loadError: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -32,6 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const loadMemberships = useCallback(async (s: Session | null) => {
     if (!s) {
@@ -46,7 +51,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .eq("user_id", s.user.id)
       .neq("status", "removed")
       .order("joined_at", { ascending: true });
-    if (error) throw error;
+    if (error) {
+      setLoadError(true);
+      throw error;
+    }
+    setLoadError(false);
     // The welcome is readable by active members only, so it's null while waiting.
     type Row = Membership & { circle: Membership["circle"] & { welcome?: Welcome | Welcome[] | null } };
     const rows = ((data ?? []) as unknown as Row[]).map(({ circle, ...rest }) => {
@@ -68,6 +77,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       try {
         await loadMemberships(data.session);
+      } catch {
+        // Keep loadError set; the first screen offers Try again.
       } finally {
         if (active) setLoading(false);
       }
@@ -78,13 +89,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
       setTimeout(() => {
-        loadMemberships(next).catch(() => setMemberships([]));
+        // On a failed load, keep the last list rather than treating them as having no circle.
+        loadMemberships(next).catch(() => {});
       }, 0);
+    });
+
+    // Coming back to the app picks up anything that changed meanwhile, like a payment the
+    // store approved later or an approval to join.
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      supabase.auth.getSession().then(({ data }) => loadMemberships(data.session).catch(() => {}));
     });
 
     return () => {
       active = false;
       listener.subscription.unsubscribe();
+      appState.remove();
     };
   }, [loadMemberships]);
 
@@ -102,6 +122,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setSession(null);
     setMemberships([]);
+    setLoadError(false);
     // Back to the welcome screen, clearing the screens behind it.
     if (router.canDismiss()) router.dismissAll();
     router.replace("/");
@@ -113,8 +134,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const isActive = !!current && circleIsActive(current.circle);
     const access = current ? (Array.isArray(current.circle.access) ? current.circle.access[0] : current.circle.access) : null;
     const memberLimit = isActive ? (access?.max_members ?? 4) : 0;
-    return { session, loading, memberships, current, isOrganizer, isActive, memberLimit, refresh, signOut };
-  }, [session, loading, memberships, refresh, signOut]);
+    return { session, loading, memberships, current, isOrganizer, isActive, memberLimit, loadError, refresh, signOut };
+  }, [session, loading, memberships, loadError, refresh, signOut]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
@@ -137,6 +158,10 @@ export function errorMessage(error: unknown): string {
     error && typeof error === "object" && "message" in error && typeof error.message === "string" ? error.message : "";
   if (!message || /network request failed|failed to fetch|fetch failed|network error|timed? ?out/i.test(message)) {
     return "Couldn't reach DailyPulse. Check your internet connection and try again.";
+  }
+  // Supabase's own wording when too many sign-in emails went out.
+  if (/rate limit|security purposes|too many (emails|requests)/i.test(message)) {
+    return "Too many codes were sent just now. Wait a few minutes, then try again.";
   }
   return message;
 }

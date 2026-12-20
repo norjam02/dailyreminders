@@ -111,6 +111,9 @@ export default function Home() {
   const history = past.filter((c) => c !== today && Date.parse(c.scheduled_for) > now - LIST_DAYS * DAY);
   const streak = streakDays(checkins, zone, now);
   const ready = loaded && !!plan && !!person;
+  // A circle that has never been subscribed is still being set up, not paused.
+  const access = Array.isArray(current.circle.access) ? current.circle.access[0] : current.circle.access;
+  const neverActive = !access;
 
   return (
     <Screen
@@ -142,8 +145,17 @@ export default function Home() {
 
       {isOrganizer && !isActive ? (
         <Card tone="attention">
-          <T variant="heading">Your circle isn&apos;t active</T>
-          <T>Daily check-ins and alerts are paused. Subscribe to start them again.</T>
+          {neverActive ? (
+            <>
+              <T variant="heading">Finish setting up</T>
+              <T>Subscribe to start daily check-ins and invite {name}.</T>
+            </>
+          ) : (
+            <>
+              <T variant="heading">Your circle isn&apos;t active</T>
+              <T>Daily check-ins and alerts are paused. Subscribe to start them again.</T>
+            </>
+          )}
           <Button label="See plans" onPress={() => router.push("/subscribe")} />
         </Card>
       ) : null}
@@ -251,6 +263,11 @@ export default function Home() {
       ))}
 
       {ready && past.length === 0 ? <T tone="muted">Check-ins will show here as they happen.</T> : null}
+
+      {/* The people who get missed check-in alerts see this too, not only the person checking in. */}
+      <T tone="muted" center>
+        DailyPulse isn&apos;t an emergency service. In an emergency, call 911.
+      </T>
     </Screen>
   );
 }

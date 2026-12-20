@@ -3,16 +3,17 @@
 
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Alert, StyleSheet, Text, View } from "react-native";
 
 import { Button, Card, DeleteAccountButton, ErrorText, Screen, SignOutButton, T } from "@/components/ui";
+import { openManageSubscription, PURCHASES_AVAILABLE } from "@/lib/billing";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space } from "@/lib/theme";
 import type { Member } from "@/lib/types";
 
 export default function Members() {
-  const { session, current, isOrganizer, memberLimit, refresh } = useSession();
+  const { session, current, isOrganizer, isActive, memberLimit, refresh } = useSession();
   const circleId = current?.circle.id;
   const organizerId = current?.circle.organizer_id;
 
@@ -46,6 +47,7 @@ export default function Members() {
     const { error: rpcError } = await supabase.rpc("approve_member", { p_circle: circleId, p_user: member.user_id });
     setBusyId(null);
     if (rpcError) return setError(errorMessage(rpcError));
+    AccessibilityInfo.announceForAccessibility(`${member.profile?.display_name ?? "They"} can now see check-ins.`);
     await load();
   }
 
@@ -167,6 +169,14 @@ export default function Members() {
         })}
       </View>
 
+      {/* The subscriber's way to change or cancel their plan, which the stores handle. */}
+      {isOrganizer && isActive && PURCHASES_AVAILABLE && session ? (
+        <Button
+          label="Manage or cancel subscription"
+          variant="secondary"
+          onPress={() => openManageSubscription(session.user.id)}
+        />
+      ) : null}
       <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} />
       <SignOutButton />
       <DeleteAccountButton onError={setError} />

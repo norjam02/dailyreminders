@@ -6,11 +6,13 @@
 
 import { router } from "expo-router";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 
 import { Button, ErrorText, Field, LegalLine, Screen, T } from "@/components/ui";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
+const SUPPORT_EMAIL = "support@condorllc.org";
 const REVIEW_EMAIL = process.env.EXPO_PUBLIC_REVIEW_EMAIL?.trim().toLowerCase() || null;
 
 export default function SignIn() {
@@ -23,16 +25,17 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function sendCode() {
+  // True once a code is on its way.
+  async function sendCode(): Promise<boolean> {
     const address = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       setError("Enter an email address, like name@example.com.");
-      return;
+      return false;
     }
     setError(null);
     if (REVIEW_EMAIL && address === REVIEW_EMAIL) {
       setSentTo(address);
-      return;
+      return true;
     }
     setBusy(true);
     const { error: sendError } = await supabase.auth.signInWithOtp({
@@ -40,8 +43,13 @@ export default function SignIn() {
       options: { shouldCreateUser: true },
     });
     setBusy(false);
-    if (sendError) return setError(errorMessage(sendError));
+    if (sendError) {
+      setError(errorMessage(sendError));
+      return false;
+    }
     setSentTo(address);
+    AccessibilityInfo.announceForAccessibility(`Code sent to ${address}. Check your email.`);
+    return true;
   }
 
   async function verify() {
@@ -89,10 +97,10 @@ export default function SignIn() {
           keyboardType="email-address"
           textContentType="emailAddress"
           returnKeyType="send"
-          onSubmitEditing={sendCode}
+          onSubmitEditing={() => sendCode()}
         />
         <ErrorText message={error} />
-        <Button label="Email me a code" onPress={sendCode} busy={busy} />
+        <Button label="Email me a code" onPress={() => sendCode()} busy={busy} />
         <LegalLine action="continuing" />
         <Button label="I was sent a join code" variant="quiet" onPress={() => router.replace("/join")} disabled={busy} />
       </Screen>
@@ -141,12 +149,16 @@ export default function SignIn() {
         label="Send a new code"
         variant="quiet"
         onPress={async () => {
-          await sendCode();
-          setResent(true);
+          setResent(false);
+          setResent(await sendCode());
         }}
         disabled={busy}
       />
       <Button label="Use a different email" variant="quiet" onPress={() => setSentTo(null)} disabled={busy} />
+      {/* Before sign-in the help form can't be reached, so the address is here. */}
+      <T tone="muted" variant="small">
+        No email after a few minutes? Check your junk or spam folder, or write to {SUPPORT_EMAIL} for help.
+      </T>
     </Screen>
   );
 }

@@ -191,10 +191,9 @@ export default function Plan() {
         label={isParent ? "Your phone number" : `${personName}'s phone number`}
         hint={
           isParent
-            ? "Optional. If you miss a check-in, your circle can call you with one tap."
-            : `Optional. If ${personName} misses a check-in, your circle can call with one tap.`
+            ? "Optional, like 612 555 0134. If you miss a check-in, your circle can call you with one tap."
+            : `Optional, like 612 555 0134. If ${personName} misses a check-in, your circle can call with one tap.`
         }
-        placeholder="612 555 0134"
         value={plan.call_phone ?? ""}
         onChangeText={(v) => update({ call_phone: v })}
         keyboardType="phone-pad"
@@ -272,7 +271,7 @@ export default function Plan() {
       {extra === "note" && !isParent ? (
         <Field
           label="Your note"
-          placeholder="Good morning! Coffee time?"
+          hint="Like: Good morning! Coffee time?"
           value={plan.personal_note ?? ""}
           onChangeText={(v) => update({ personal_note: v })}
           maxLength={120}

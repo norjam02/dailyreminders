@@ -135,6 +135,8 @@ A store result never cuts short a pilot code that's still running.
 7. **Webhook:** in RevenueCat, add a webhook to `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook` with the authorization header `Bearer <REVENUECAT_WEBHOOK_AUTH>`.
 8. **Terms and privacy:** Apple requires links to Terms of Use and a Privacy Policy on the subscribe screen and in the store listing. Publish both pages and set `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_PRIVACY_URL`; the subscribe screen shows the links once they are set.
 
+Pilot codes show on the paywall only in builds without RevenueCat keys, or in a build made with `EXPO_PUBLIC_PILOT_CODES=on`. Leave that unset for the public App Store and Google Play build: Apple and Google don't allow unlocking a paid circle outside their purchase systems (Apple guideline 3.1.1). Codes already redeemed keep working; to stop new ones at launch, stop making them and let the open ones expire, or delete them from `access_codes`.
+
 Real purchases only work in a development or store build. In Expo Go, RevenueCat runs in a preview mode with no real purchases; pilot codes still work there.
 
 ### The scheduler

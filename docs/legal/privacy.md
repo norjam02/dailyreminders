@@ -1,4 +1,4 @@
-This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 18, 2026.
+This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 20, 2026.
 
 ## The short version
 
@@ -51,7 +51,7 @@ We use your information to run, secure, support, and improve DailyPulse, and to 
 | [Expo](https://expo.dev/privacy) | Delivers notifications to phones |
 | Apple and Google | Deliver notifications, and handle purchases under their own privacy policies |
 | [RevenueCat](https://www.revenuecat.com/privacy) | Keeps track of subscriptions |
-| Google Workspace | Sends sign-in code emails, and delivers messages you send us from the app to our support inbox |
+| Google Workspace | Sends sign-in code emails and subscription emails to the person who pays, and delivers messages you send us from the app to our support inbox |
 
 **When the law requires it.** We may share information to follow a valid legal request, or to protect someone's safety. If Condor or DailyPulse is sold or reorganized, your information may pass to the new owner under this policy.
 
@@ -61,6 +61,7 @@ We keep your information while your account is open, then delete it.
 
 - **Deleting your account** in My Circle removes your account, name, memberships, and notification tokens right away. If you set up a circle, the circle and all its check-ins, photos, and welcome photo are deleted too. If you're the person checking in, your check-in photos and messages are deleted, the phone number to call is removed, and the person who set up the circle is told.
 - **Leaving or being removed from a circle** stops your access. Check-ins you already shared stay with the circle until it's deleted.
+- **Notifications we've sent**, such as "checked in" with a message, are deleted 7 days after they go out.
 - **Backups** may keep copies for up to 30 days before they're overwritten.
 - **Sign-in records** are kept for a limited time for security.
 - **Messages you send us from the app** are deleted from DailyPulse with your account. The copy in our support inbox is kept while we need it to help you.
@@ -71,6 +72,8 @@ We keep your information while your account is open, then delete it.
 - **Delete it.** Use Delete my account in My Circle, or email us.
 - **Notifications.** You can turn them off in your phone's settings, but then you won't get reminders or alerts.
 - **Camera.** DailyPulse asks before using the camera. You can say no and check in with a tap instead.
+
+**Do Not Track.** DailyPulse doesn't track you across other apps or websites, so it works the same whether or not your phone sends a Do Not Track signal.
 
 **State privacy laws.** Depending on where you live, including California, Minnesota, and other states, you may have rights to know, get a copy of, correct, or delete your information, and to not be discriminated against for asking. We don't sell or share personal information for targeted advertising, so there is nothing to opt out of. To make a request, email us. We'll confirm it's you and answer within 45 days. An authorized agent can make a request for you.
 

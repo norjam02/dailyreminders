@@ -103,7 +103,8 @@ export default function Feedback() {
         tall
       />
       <T variant="small" tone="muted">
-        We add your name, your circle, and your app version and phone model so we can help faster. DailyPulse is not an
+        We add your name, your sign-in email if you have one, your circle and your part in it, and your app version,
+        phone model and system version, so we can help faster. DailyPulse is not an
         emergency service. In an emergency, call 911.
       </T>
       <ErrorText message={error} />

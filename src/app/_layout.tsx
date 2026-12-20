@@ -20,7 +20,7 @@ import { colors, fonts } from "@/lib/theme";
 SplashScreen.preventAutoHideAsync();
 
 function Navigator() {
-  const { loading, session, current } = useSession();
+  const { loading, session, current, isOrganizer, isActive } = useSession();
   const [fontsLoaded] = useFonts({
     AtkinsonHyperlegible_400Regular,
     AtkinsonHyperlegible_700Bold,
@@ -47,11 +47,15 @@ function Navigator() {
 
   // Register this device once the person is in a circle and past the welcome. The first time,
   // say why before the phone asks, because a "Don't Allow" here is hard to undo.
+  // Someone waiting for approval is registered too, so they hear "You're in" and get alerts
+  // from then on without reopening the app. An organizer is asked once their circle is
+  // subscribed, not in the middle of setting it up.
   const userId = session?.user.id;
-  const active = current?.status === "active";
+  const status = current?.status;
   const checksIn = current?.role === "parent";
+  const pushReady = status === "pending" || (status === "active" && (!isOrganizer || isActive));
   useEffect(() => {
-    if (!userId || !active || !welcomeDone) return;
+    if (!userId || !pushReady || !welcomeDone) return;
     (async () => {
       if ((await pushPermissionState()) === "undetermined") {
         await new Promise<void>((resolve) =>
@@ -59,7 +63,9 @@ function Navigator() {
             checksIn ? "Turn on your daily reminder" : "Know if a check-in is missed",
             checksIn
               ? "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you get a reminder at your check-in time."
-              : "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you hear when someone checks in or misses a check-in.",
+              : status === "pending"
+                ? "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you hear the moment you're approved, and when a check-in is missed."
+                : "Next, your phone asks whether DailyPulse can send notifications. Tap Allow so you hear when someone checks in or misses a check-in.",
             [{ text: "OK", onPress: () => resolve() }],
             { cancelable: false },
           ),
@@ -67,7 +73,7 @@ function Navigator() {
       }
       await registerForPush(userId);
     })().catch(() => {});
-  }, [userId, active, checksIn, welcomeDone]);
+  }, [userId, pushReady, status, checksIn, welcomeDone]);
 
   // Tapping a notification opens the app's main screen for this person: the
   // check-in for the person who checks in, the circle's home for everyone

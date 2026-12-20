@@ -64,13 +64,16 @@ export default function CheckinScreen() {
   const [justDone, setJustDone] = useState(false);
   // Set when the last refresh couldn't reach the server; the screen keeps what it had.
   const [offline, setOffline] = useState(false);
+  // Everyone else in the circle, for a subscriber who checks in themselves: who is waiting
+  // for their approval, and whether anyone would hear about a missed check-in yet.
+  const [others, setOthers] = useState<{ name: string; status: string }[] | null>(null);
 
   const load = useCallback(async () => {
     if (!circleId || !session) return;
     // A week back for "This week"; the screen itself only looks at the last 18 hours.
     const from = new Date(Date.now() - 8 * 24 * HOUR).toISOString();
     const to = new Date(Date.now() + 36 * HOUR).toISOString();
-    const [planResult, checkinResult, profileResult, streakResult] = await Promise.all([
+    const [planResult, checkinResult, profileResult, streakResult, memberResult] = await Promise.all([
       supabase.from("checkin_plans").select("*").eq("circle_id", circleId).maybeSingle(),
       supabase
         .from("checkins")
@@ -87,9 +90,15 @@ export default function CheckinScreen() {
         .eq("circle_id", circleId)
         .eq("status", "done")
         .gte("scheduled_for", new Date(Date.now() - 60 * 24 * HOUR).toISOString()),
+      supabase
+        .from("circle_members")
+        .select("user_id, status, profile:profiles(display_name)")
+        .eq("circle_id", circleId)
+        .neq("status", "removed")
+        .neq("user_id", session.user.id),
     ]);
     // Keep what's on screen if the phone is offline, rather than showing nothing to do.
-    const failed = [planResult, checkinResult, profileResult, streakResult].find((r) => r.error);
+    const failed = [planResult, checkinResult, profileResult, streakResult, memberResult].find((r) => r.error);
     if (failed) {
       setOffline(true);
       return;
@@ -104,6 +113,8 @@ export default function CheckinScreen() {
     const profiles = (profileResult.data ?? []) as { id: string; display_name: string }[];
     setMyName(profiles.find((p) => p.id === session.user.id)?.display_name ?? null);
     setOrganizerName(profiles.find((p) => p.id === organizerId)?.display_name ?? null);
+    const memberRows = (memberResult.data ?? []) as unknown as { status: string; profile: { display_name: string } | null }[];
+    setOthers(memberRows.map((m) => ({ name: m.profile?.display_name ?? "Someone", status: m.status })));
     setNow(Date.now());
   }, [circleId, organizerId, session]);
 
@@ -204,6 +215,7 @@ export default function CheckinScreen() {
   }
 
   const streak = streakDays(doneDays, zone, now);
+  const waitingToJoin = (others ?? []).filter((o) => o.status === "pending");
 
   const times = plan?.times ?? [];
   const nextLine = next
@@ -238,6 +250,26 @@ export default function CheckinScreen() {
           <T>
             {`You won't get reminders for now, and nobody is told about a missed check-in. ${organizerName ?? "The person who set up your circle"} can start them again.`}
           </T>
+        </Card>
+      ) : null}
+
+      {isOrganizer && waitingToJoin.length > 0 ? (
+        <Card tone="attention">
+          <T variant="heading">
+            {waitingToJoin.length === 1
+              ? `${waitingToJoin[0].name} is waiting to join`
+              : `${waitingToJoin.length} people are waiting to join`}
+          </T>
+          <T tone="muted">Approve them so they see your check-ins and hear if you miss one.</T>
+          <Button label="Review" onPress={() => router.push("/members")} />
+        </Card>
+      ) : null}
+
+      {isOrganizer && isActive && others && !others.some((o) => o.status === "active") && waitingToJoin.length === 0 ? (
+        <Card>
+          <T variant="heading">Nobody hears about a missed check-in yet</T>
+          <T tone="muted">Invite someone who looks out for you. Once they join, they&apos;ll hear if you miss one.</T>
+          <Button label="Invite someone" onPress={() => router.push("/invite")} />
         </Card>
       ) : null}
 

@@ -4,13 +4,14 @@
 import * as WebBrowser from "expo-web-browser";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { Button, Card, Choice, ErrorText, Field, Gap, Icon, icons, Screen, Section, T } from "@/components/ui";
 import {
   DEFAULT_PRICES,
   loadPrices,
   openManageSubscription,
+  PILOT_CODES,
   PURCHASES_AVAILABLE,
   restorePurchases,
   SIZES,
@@ -48,10 +49,24 @@ export default function Subscribe() {
   const [codeOpen, setCodeOpen] = useState(!PURCHASES_AVAILABLE);
   // Paid, waiting for the server to catch up.
   const [waiting, setWaiting] = useState<string | null>(null);
+  // Set once the quick checks run out; the circle still turns on by itself later.
+  const [stillWaiting, setStillWaiting] = useState(false);
+  const { fontScale } = useWindowDimensions();
   const startLimit = useRef(memberLimit);
 
   useEffect(() => {
     if (userId) loadPrices(userId).then(setPrices).catch(() => {});
+  }, [userId]);
+
+  // A payment approved later (Ask to Buy, a pending card, a slow server) is picked up as soon
+  // as this screen opens, so nobody is offered a second purchase.
+  useEffect(() => {
+    if (!userId || isActive || !PURCHASES_AVAILABLE) return;
+    syncWithServer()
+      .then((on) => (on ? refresh() : undefined))
+      .catch(() => {});
+    // Only when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   // While waiting, check every few seconds for up to two minutes.
@@ -63,7 +78,10 @@ export default function Subscribe() {
       tries += 1;
       await syncWithServer().catch(() => false);
       await refresh().catch(() => {});
-      if (tries >= 24) clearInterval(timer);
+      if (tries >= 24) {
+        clearInterval(timer);
+        setStillWaiting(true);
+      }
     }, 5000);
     return () => clearInterval(timer);
   }, [waiting, refresh]);
@@ -160,7 +178,11 @@ export default function Subscribe() {
           <T variant="heading">Thank you!</T>
           <T>{waiting}</T>
         </Card>
-        <T tone="muted">This page will move on by itself. You can also come back to it later.</T>
+        <T tone="muted">
+          {stillWaiting
+            ? "This is taking longer than usual. Your circle turns on by itself once the payment goes through. You don't need to pay again."
+            : "This page will move on by itself. You can also come back to it later."}
+        </T>
         <Button label="Done for now" variant="quiet" onPress={() => router.replace("/")} />
       </Screen>
     );
@@ -216,7 +238,10 @@ export default function Subscribe() {
             DailyPulse isn&apos;t an emergency or medical service, and nobody watches check-ins around the clock.
           </T>
 
-          <Section title="How many people?" hint="Count everyone, including the person who checks in and you.">
+          <Section
+            title="How many people?"
+            hint={forMyself ? "Count everyone, including you." : `Count everyone, including ${name} and you.`}
+          >
             {SIZES.map((z) => (
               <Choice
                 key={z.id}
@@ -231,7 +256,7 @@ export default function Subscribe() {
       )}
 
       <Section title="Choose a plan" hint="One subscription covers your whole circle.">
-        <View style={styles.plans} accessibilityRole="radiogroup">
+        <View style={[styles.plans, fontScale > 1.3 && styles.plansStacked]} accessibilityRole="radiogroup">
           {(["yearly", "monthly"] as const).map((b) => {
             const p = prices.find((x) => x.size === size && x.billing === b);
             if (!p) return null;
@@ -293,7 +318,7 @@ export default function Subscribe() {
       )}
 
       {/* Pilot families need the code here too, including when their circle is full. */}
-      {!upgrading || !PURCHASES_AVAILABLE ? (
+      {PILOT_CODES && (!upgrading || !PURCHASES_AVAILABLE) ? (
         codeOpen ? (
           <>
             <Gap />
@@ -361,11 +386,20 @@ function PlanCard({
       ) : (
         <View style={styles.badgeSpace} />
       )}
-      <T variant="heading">{title}</T>
+      {/* Chosen is shown in words and a mark, not only by the border. */}
+      <View style={styles.planTitle}>
+        <Icon name={selected ? icons.done : icons.circle} size={24} color={selected ? colors.primary : colors.border} />
+        <T variant="heading">{title}</T>
+      </View>
       <Text style={styles.planPrice}>{price}</Text>
       <T variant="small" tone="muted">
         {description}
       </T>
+      {selected ? (
+        <T variant="small" style={styles.selectedLabel}>
+          Selected
+        </T>
+      ) : null}
     </Pressable>
   );
 }
@@ -396,7 +430,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
   },
-  planSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  planSelected: { borderColor: colors.primary, backgroundColor: colors.primarySoft, borderWidth: 3 },
+  plansStacked: { flexDirection: "column" },
+  planTitle: { flexDirection: "row", alignItems: "center", gap: space.xs },
+  selectedLabel: { color: colors.primary, fontFamily: fonts.bold },
   planPrice: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 28, color: colors.ink },
   badge: {
     alignSelf: "flex-start",

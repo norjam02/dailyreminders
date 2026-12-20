@@ -339,6 +339,7 @@ export const icons = {
   sparkles: { ios: "sparkles", android: "auto_awesome" },
   edit: { ios: "pencil", android: "edit" },
   lock: { ios: "lock.fill", android: "lock" },
+  circle: { ios: "circle", android: "radio_button_unchecked" },
 } satisfies Record<string, IconName>;
 
 // A round icon button for screen headers. 48 pt, with a spoken label.
