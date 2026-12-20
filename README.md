@@ -129,6 +129,7 @@ A store result never cuts short a pilot code that's still running.
    npx supabase functions deploy revenuecat-webhook --no-verify-jwt
    npx supabase functions deploy sync-subscription --no-verify-jwt
    npx supabase functions deploy delete-account --no-verify-jwt
+   npx supabase functions deploy send-feedback --no-verify-jwt
    ```
 
 7. **Webhook:** in RevenueCat, add a webhook to `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook` with the authorization header `Bearer <REVENUECAT_WEBHOOK_AUTH>`.
@@ -187,6 +188,15 @@ The Terms promise organizers an email once a year, and 7 to 30 days before any p
 - **Yearly:** pg_cron calls the function every day at 15:00 UTC. Yearly plans hear 7 to 30 days before they renew; monthly plans after about a year, then every year. Subscriptions set to end aren't emailed.
 - **Price change:** call it by hand once the new price is set in both stores (example in the function's header). Calls are dry runs unless they say `"dryRun": false`, so look at the list first.
 - **Setup:** function secrets `NOTICES_SECRET`, `REVENUECAT_SECRET_KEY`, `SMTP_USER`, `SMTP_PASS` (a Google app password), optional `MAIL_FROM`; and two Vault secrets, `project_url` and `notices_secret` (same value as `NOTICES_SECRET`). Until `notices_secret` is in the Vault, the daily job does nothing.
+
+### Feedback and help
+
+My Circle, the setup screen and the waiting screen have **Send feedback or get help**. It opens a page with one box for a message. The `send-feedback` function saves the message in `support_messages`, with the sender's name, sign-in email (if they have one), circle, role, app version and phone model looked up on the server, then emails it to the support inbox. The inbox address is only on the server (`FEEDBACK_TO`, or the default in `supabase/functions/_shared/feedback.ts`), so it isn't in the app. Replies go to the sender's email when they have one.
+
+- **Limits:** 3 messages per person in 10 minutes, 10 a day, and 200 an hour from everyone together (`save_support_message`).
+- **If email fails or isn't set up,** the message is still saved: `emailed_at` stays empty and `email_error` says why. In the Supabase dashboard: Table Editor, `support_messages`.
+- **Setup:** the same `SMTP_USER` and `SMTP_PASS` secrets as the subscription emails; optional `FEEDBACK_TO` and `MAIL_FROM`. Deploy with `npx supabase functions deploy send-feedback --no-verify-jwt` (the function checks the session itself).
+- Messages are deleted with the person's account. The copy in the inbox is not.
 
 ### Still to build
 

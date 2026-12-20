@@ -2,7 +2,9 @@ DailyPulse is a small hello each day between someone and the people who look out
 
 ## Get help
 
-Email [support@condorllc.org](mailto:support@condorllc.org). Tell us what phone you use (iPhone or Android) and what happened, and we'll get back to you, usually within two business days.
+In the app, open My Circle and tap **Send feedback or get help**, type your message, and tap Send. We'll reply to the email you sign in with. If you joined with a code and have no email on your account, include your email or phone number in your message.
+
+Or email [support@condorllc.org](mailto:support@condorllc.org). Tell us what phone you use (iPhone or Android) and what happened, and we'll get back to you, usually within two business days.
 
 **DailyPulse is not an emergency service. In an emergency, call 911.**
 
