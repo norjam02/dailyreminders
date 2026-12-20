@@ -11,7 +11,7 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 
 | Information | From whom | Why |
 | --- | --- | --- |
-| Email address | Organizers | To sign in with a one-time code, and to send account and billing notices |
+| Email address | Organizers, people who look out for someone, and anyone else who adds one | To sign in with a one-time code, including signing back in on a new phone, and to send organizers account and billing notices |
 | Display name | Everyone | So people in the circle know who's who |
 | Circle membership and role | Everyone | To know who checks in, who looks out for them, and who manages the circle |
 | Check-in settings: times, time zone, reminders, a note | Organizers | To send reminders at the right time |
@@ -24,7 +24,7 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 | Sign-in records, such as time and IP address | Everyone | To keep accounts secure and fix problems |
 | Messages you send us from Send feedback or get help, with your name, email if you have one, circle, role, app version and phone model | Anyone who sends one | To answer you and fix problems |
 
-We don't ask for your location, contacts, or health information. Messages and photos you choose to share may include it, so share only what you're comfortable with your circle seeing. Photos can carry details your phone adds, such as where they were taken. We don't use the camera or photo library except when you take or choose a check-in photo or choose a welcome photo. A phone number is only stored if an organizer adds one, and DailyPulse never calls or texts it; it only opens your phone's dialer when you tap Call. People who check in can use DailyPulse without an email address.
+We don't ask for your location, contacts, or health information. Messages and photos you choose to share may include it, so share only what you're comfortable with your circle seeing. Photos can carry details your phone adds, such as where they were taken. We don't use the camera or photo library except when you take or choose a check-in photo or choose a welcome photo. A phone number is only stored if an organizer adds one, and DailyPulse never calls or texts it; it only opens your phone's dialer when you tap Call. People who check in can use DailyPulse without an email address, though adding one lets them sign back in on their own. People who look out for someone add an email when they join, so they can always sign back in and keep getting alerts. Nobody in the circle sees anyone's email.
 
 ## How we use it
 

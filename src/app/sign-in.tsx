@@ -4,7 +4,7 @@
 // so the review account (EXPO_PUBLIC_REVIEW_EMAIL) signs in with a password
 // set in the Supabase dashboard. Everyone else only ever sees the code.
 
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
@@ -17,6 +17,8 @@ const REVIEW_EMAIL = process.env.EXPO_PUBLIC_REVIEW_EMAIL?.trim().toLowerCase() 
 
 export default function SignIn() {
   const { refresh } = useSession();
+  // Coming back: sign in to an account that already exists, never make a new empty one.
+  const back = useLocalSearchParams<{ back?: string }>().back === "1";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -40,11 +42,15 @@ export default function SignIn() {
     setBusy(true);
     const { error: sendError } = await supabase.auth.signInWithOtp({
       email: address,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser: !back },
     });
     setBusy(false);
     if (sendError) {
-      setError(errorMessage(sendError));
+      setError(
+        back && /signups? not allowed|user not found|otp_disabled/i.test(sendError.message)
+          ? "We couldn't find a DailyPulse account with that email. Check the spelling, or ask the person who set up your circle for a new code."
+          : errorMessage(sendError),
+      );
       return false;
     }
     setSentTo(address);
@@ -84,9 +90,9 @@ export default function SignIn() {
     return (
       <Screen>
         <T tone="muted">
-          Let&apos;s get started setting up your own DailyPulse. It only takes a few minutes, and you can set it up for
-          yourself or for someone you care about. Enter your email and we&apos;ll send you a code to sign in. No
-          password needed.
+          {back
+            ? "Enter the email you use with DailyPulse and we'll send you a code to sign back in. No password needed."
+            : "Let's get started setting up your own DailyPulse. It only takes a few minutes, and you can set it up for yourself or for someone you care about. Enter your email and we'll send you a code to sign in. No password needed."}
         </T>
         <Field
           label="Your email"

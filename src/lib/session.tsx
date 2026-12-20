@@ -7,6 +7,7 @@ import { AppState } from "react-native";
 
 import { signOutOfStore } from "./billing";
 import { unregisterPush } from "./push";
+import { forgetCircle, rememberCircle } from "./remembered";
 import { supabase } from "./supabase";
 import type { Circle, Membership } from "./types";
 
@@ -67,6 +68,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       } as Membership;
     });
     setMemberships(rows);
+    const first = rows.find((m) => m.status === "active") ?? rows[0];
+    if (first) {
+      rememberCircle({ circleName: first.circle.name, hasEmail: !!s.user.email, checksIn: first.role === "parent" });
+    }
   }, []);
 
   useEffect(() => {
@@ -120,6 +125,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await unregisterPush().catch(() => {});
     await signOutOfStore();
     await supabase.auth.signOut();
+    // Signing out on purpose: the next visit is a fresh start, not "you were signed out".
+    forgetCircle();
     setSession(null);
     setMemberships([]);
     setLoadError(false);

@@ -227,6 +227,10 @@ Design: "Sunrise" in Condor colors. Playfair Display for big titles, Atkinson Hy
 
 Organizers sign in with a code sent by email. Supabase's default emails send a link instead, so in the dashboard under **Authentication → Emails**, edit the **Magic Link** and **Confirm signup** templates to include the code, for example `Your DailyPulse code is {{ .Token }}`.
 
+People who join with a code add an email in the app so they can sign back in (required for people who look out for someone, optional for the person who checks in). That sends Supabase's **Change email address** email, so paste `supabase/templates/add-email-code.html` into that template too; it must show `{{ .Token }}`.
+
+Signed-out people: Supabase ends a session when a refresh token is used twice more than the **refresh token reuse interval** apart (Authentication → Sessions, 10 seconds by default). A phone that pauses the app mid-refresh can trip this. Check Authentication → Logs for "refresh token already used" if someone is signed out unexpectedly, and consider a longer interval. Leave session time limits and inactivity timeouts off.
+
 Supabase's built-in email sender only allows a few emails an hour. Set up your own email provider (SMTP) under the same settings before the pilot.
 
 ### Trying it on a phone

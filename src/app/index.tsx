@@ -6,17 +6,23 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button, Icon, icons, Screen, T, type IconName } from "@/components/ui";
+import { forgetCircle, lastCircle } from "@/lib/remembered";
 import { useSession } from "@/lib/session";
 import { colors, radius, space } from "@/lib/theme";
 
 export default function Index() {
   const { session, current, loadError } = useSession();
 
-  if (!session) return <Welcome />;
+  if (!session) return <SignedOutOrWelcome />;
   // A weak signal at launch mustn't look like "you have no circle", which would send the
   // person who checks in to Join and an organizer back to Setup.
   if (!current && loadError) return <CantReach />;
   if (!current) return <Redirect href={session.user.is_anonymous ? "/join" : "/setup"} />;
+  // People who look out for someone add an email before anything else, so a lost sign-in
+  // never silently stops their alerts. (Optional for the person who checks in.)
+  if (session.user.is_anonymous && !session.user.email && current.role !== "parent") {
+    return <Redirect href="/account?after=join" />;
+  }
   if (current.status === "pending") return <Redirect href="/waiting" />;
   if (current.role === "parent") return <Redirect href="/checkin" />;
   return <Redirect href="/home" />;
@@ -43,6 +49,46 @@ const CARDS: { icon: IconName; tint: "warm" | "primary" | "done"; title: string;
     body: "Family, friends and caregivers can all be part of one circle.",
   },
 ];
+
+// Someone this phone knew, who is now signed out without having chosen to (the server
+// ended their sign-in, or the phone lost it), gets told how to get back in.
+function SignedOutOrWelcome() {
+  const [known, setKnown] = useState(lastCircle);
+  if (!known) return <Welcome />;
+  return (
+    <Screen topInset>
+      <View style={styles.middle}>
+        <T variant="display">You were signed out</T>
+        <T tone="muted">
+          {known.hasEmail
+            ? `Sign back in with your email and you're back in ${known.circleName}'s circle, with everything as it was.`
+            : known.checksIn
+              ? `To get your check-ins back, ask the person who set up your circle for a new code. Then tap "I was sent a join code". Your past check-ins are kept.`
+              : `Ask the person who set up ${known.circleName}'s circle for a new code, then tap "I was sent a join code".`}
+        </T>
+      </View>
+      {known.hasEmail ? (
+        <>
+          <Button label="Sign in with my email" onPress={() => router.push("/sign-in?back=1")} />
+          <Button label="I was sent a join code" variant="secondary" onPress={() => router.push("/join")} />
+        </>
+      ) : (
+        <>
+          <Button label="I was sent a join code" onPress={() => router.push("/join")} />
+          <Button label="Sign in with my email" variant="secondary" onPress={() => router.push("/sign-in?back=1")} />
+        </>
+      )}
+      <Button
+        label="I'm new to DailyPulse"
+        variant="quiet"
+        onPress={() => {
+          forgetCircle();
+          setKnown(null);
+        }}
+      />
+    </Screen>
+  );
+}
 
 function CantReach() {
   const { refresh } = useSession();
@@ -73,6 +119,7 @@ function WaysIn() {
     <View style={styles.actions}>
       <Button label="I was sent a join code" onPress={() => router.push("/join")} />
       <Button label="Set it up for me or someone else" variant="secondary" onPress={() => router.push("/sign-in")} />
+      <Button label="I already have an account" variant="quiet" onPress={() => router.push("/sign-in?back=1")} />
     </View>
   );
 }

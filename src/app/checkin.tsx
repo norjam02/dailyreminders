@@ -253,6 +253,16 @@ export default function CheckinScreen() {
         </Card>
       ) : null}
 
+      {/* Someone who skipped adding an email is reminded until they do, because without it a
+          lost sign-in can't be undone on this phone. */}
+      {session?.user.is_anonymous && !session.user.email ? (
+        <Card>
+          <T variant="heading">Add your email</T>
+          <T tone="muted">So you can always get back in if your phone signs you out or you get a new phone.</T>
+          <Button label="Add my email" variant="secondary" onPress={() => router.push("/account")} />
+        </Card>
+      ) : null}
+
       {isOrganizer && waitingToJoin.length > 0 ? (
         <Card tone="attention">
           <T variant="heading">

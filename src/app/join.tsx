@@ -74,7 +74,8 @@ export default function Join() {
     }
     await refresh();
     setBusy(false);
-    router.replace("/");
+    // Next: an email, so they can always get back in.
+    router.replace("/account?after=join");
   }
 
   if (!preview) {

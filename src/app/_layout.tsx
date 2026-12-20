@@ -121,6 +121,7 @@ function Navigator() {
         <Stack.Screen name="subscribe" options={{ title: "Subscribe" }} />
         <Stack.Screen name="welcome-edit" options={{ title: "Welcome screen" }} />
         <Stack.Screen name="feedback" options={{ title: "Feedback and help" }} />
+        <Stack.Screen name="account" options={{ title: "Your sign-in" }} />
       </Stack>
       <LaunchWelcome onDecided={decideWelcome} onClosed={finishWelcome} />
     </>

@@ -177,6 +177,11 @@ export default function Members() {
           onPress={() => openManageSubscription(session.user.id)}
         />
       ) : null}
+      <Button
+        label={session?.user.email ? "Your sign-in" : "Add your email to sign back in"}
+        variant="secondary"
+        onPress={() => router.push("/account")}
+      />
       <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} />
       <SignOutButton />
       <DeleteAccountButton onError={setError} />
