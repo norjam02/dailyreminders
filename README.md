@@ -187,6 +187,8 @@ The Terms promise organizers an email once a year, and 7 to 30 days before any p
 
 - **Yearly:** pg_cron calls the function every day at 15:00 UTC. Yearly plans hear 7 to 30 days before they renew; monthly plans after about a year, then every year. Subscriptions set to end aren't emailed.
 - **Price change:** call it by hand once the new price is set in both stores (example in the function's header). Calls are dry runs unless they say `"dryRun": false`, so look at the list first.
+- **When a subscription changes:** the `revenuecat-webhook` function emails the organizer when a subscription starts (welcome), changes plan, is cancelled, can't be charged, or ends (the circle pauses). Apple and Google send their own receipt for every charge, so DailyPulse doesn't. Each email is recorded under RevenueCat's event id, so a retried event can't send it twice. These need `SMTP_USER` and `SMTP_PASS` on the webhook too; until they're set, the webhook keeps access in sync and skips the emails.
+- **Support address:** `SUPPORT_EMAIL` in `supabase/functions/_shared/notices.ts` is the reply-to and the address in every email. [docs/support-email.md](docs/support-email.md) lists every place the address appears, in the repo and in the store consoles.
 - **Setup:** function secrets `NOTICES_SECRET`, `REVENUECAT_SECRET_KEY`, `SMTP_USER`, `SMTP_PASS` (a Google app password), optional `MAIL_FROM`; and two Vault secrets, `project_url` and `notices_secret` (same value as `NOTICES_SECRET`). Until `notices_secret` is in the Vault, the daily job does nothing.
 
 ### Feedback and help

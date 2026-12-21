@@ -5,7 +5,17 @@ const assert: (v: unknown) => asserts v = (v) => assertNode.ok(v);
 const assertEquals = (a: unknown, b: unknown) => assertNode.deepEqual(a, b);
 const assertStringIncludes = (s: string, part: string) => assertNode.ok(s.includes(part), `missing: ${part}\n${s}`);
 
-import { annualNotice, annualNoticeDue, planFrom, priceChangeNotice, storeStateFrom } from "./notices.ts";
+import {
+  annualNotice,
+  annualNoticeDue,
+  planFrom,
+  planFromProduct,
+  priceChangeNotice,
+  storeStateFrom,
+  subscriberEmail,
+  subscriberKind,
+  SUPPORT_EMAIL,
+} from "./notices.ts";
 
 const DAY = 86_400_000;
 const now = Date.parse("2027-06-01T15:00:00Z");
@@ -94,4 +104,92 @@ Deno.test("the price change email gives both prices and the date", () => {
   assertStringIncludes(email.text, "Now: $49 a year");
   assertStringIncludes(email.text, "March 1, 2027: $59 a year");
   assertStringIncludes(email.text, "Google may also ask you");
+});
+
+// Emails sent from the RevenueCat webhook.
+
+const renewsAt = Date.parse("2027-01-16T12:00:00Z");
+const base = { id: "evt-1", store: "APP_STORE", product_id: "dailypulse_monthly", expiration_at_ms: renewsAt };
+
+Deno.test("each subscription event maps to the right email", () => {
+  assertEquals(subscriberKind({ type: "INITIAL_PURCHASE" }), "welcome");
+  assertEquals(subscriberKind({ type: "PRODUCT_CHANGE", new_product_id: "dailypulse_plus_yearly" }), "plan_change");
+  assertEquals(subscriberKind({ type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE" }), "cancellation");
+  assertEquals(subscriberKind({ type: "BILLING_ISSUE" }), "billing_issue");
+  assertEquals(subscriberKind({ type: "EXPIRATION" }), "expiration");
+});
+
+Deno.test("renewals, refunds and failed-charge cancellations send no email of their own", () => {
+  assertEquals(subscriberKind({ type: "RENEWAL" }), null);
+  assertEquals(subscriberKind({ type: "CANCELLATION", cancel_reason: "BILLING_ERROR" }), null);
+  assertEquals(subscriberKind({ type: "CANCELLATION", cancel_reason: "CUSTOMER_SUPPORT" }), null);
+  assertEquals(subscriberKind({ type: "PRODUCT_CHANGE" }), null);
+});
+
+Deno.test("only App Store and Google Play subscriptions get emails", () => {
+  assertEquals(subscriberEmail({ ...base, type: "INITIAL_PURCHASE", store: "PROMOTIONAL" }, "Mom"), null);
+});
+
+Deno.test("plan comes from the product id", () => {
+  assertEquals(planFromProduct("dailypulse_plus_yearly"), { size: "plus", billing: "yearly" });
+  assertEquals(planFromProduct("dailypulse_monthly"), { size: "standard", billing: "monthly" });
+});
+
+Deno.test("the welcome email says the price, that it renews, and how to cancel", () => {
+  const found = subscriberEmail({ ...base, type: "INITIAL_PURCHASE" }, "Mom");
+  assert(found);
+  assertEquals(found.kind, "welcome");
+  const text = found.email.text;
+  assertStringIncludes(text, "Mom's circle is on");
+  assertStringIncludes(text, "$4.99 a month");
+  assertStringIncludes(text, "Renews: automatically every month until you cancel");
+  assertStringIncludes(text, "January 16, 2027");
+  assertStringIncludes(text, "at least 24 hours");
+  assertStringIncludes(text, "Deleting the app or your DailyPulse account doesn't cancel it.");
+  assertStringIncludes(text, SUPPORT_EMAIL);
+});
+
+Deno.test("the welcome email for a free trial says when the trial ends", () => {
+  const found = subscriberEmail({ ...base, type: "INITIAL_PURCHASE", period_type: "TRIAL" }, null);
+  assert(found);
+  assertStringIncludes(found.email.text, "Your circle is on");
+  assertStringIncludes(found.email.text, "Free trial: until January 16, 2027");
+  assertStringIncludes(found.email.text, "before the trial ends");
+});
+
+Deno.test("the plan change email names the new plan on Google Play", () => {
+  const found = subscriberEmail(
+    { ...base, type: "PRODUCT_CHANGE", store: "PLAY_STORE", new_product_id: "dailypulse_plus_yearly" },
+    "Dad",
+  );
+  assert(found);
+  assertStringIncludes(found.email.text, "DailyPulse Plus (up to 10 people)");
+  assertStringIncludes(found.email.text, "$99 a year");
+  assertStringIncludes(found.email.text, "Google Play account");
+  assertStringIncludes(found.email.text, "up to 10 people");
+});
+
+Deno.test("the cancellation email says when the circle stops", () => {
+  const found = subscriberEmail({ ...base, type: "CANCELLATION", cancel_reason: "UNSUBSCRIBE" }, "Mom");
+  assert(found);
+  assertEquals(found.email.subject, "Your DailyPulse subscription won't renew");
+  assertStringIncludes(found.email.text, "stays on until January 16, 2027");
+});
+
+Deno.test("the payment problem email names the store and the grace period", () => {
+  const grace = Date.now() + 10 * DAY;
+  const found = subscriberEmail({ ...base, type: "BILLING_ISSUE", grace_period_expiration_at_ms: grace }, "Mom");
+  assert(found);
+  assertStringIncludes(found.email.text, "Apple couldn't charge");
+  assertStringIncludes(found.email.text, "stays on until");
+  const noGrace = subscriberEmail({ ...base, type: "BILLING_ISSUE", grace_period_expiration_at_ms: null }, "Mom");
+  assert(noGrace);
+  assertStringIncludes(noGrace.email.text, "paused until the payment goes through");
+});
+
+Deno.test("the expiration email says the circle is paused and how to restart it", () => {
+  const found = subscriberEmail({ ...base, type: "EXPIRATION" }, "Mom");
+  assert(found);
+  assertEquals(found.email.subject, "Your DailyPulse circle is paused");
+  assertStringIncludes(found.email.text, "subscribe again from the Subscribe screen");
 });

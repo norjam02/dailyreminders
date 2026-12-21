@@ -18,9 +18,8 @@
 // Secrets: NOTICES_SECRET, REVENUECAT_SECRET_KEY, SMTP_USER, SMTP_PASS,
 //          MAIL_FROM (optional; defaults to SMTP_USER)
 
-import nodemailer from "npm:nodemailer@6";
-
 import { admin } from "../_shared/admin.ts";
+import { mailer, send } from "../_shared/mail.ts";
 import {
   annualNotice,
   annualNoticeDue,
@@ -60,19 +59,6 @@ async function subscriber(userId: string): Promise<unknown> {
   });
   if (!res.ok) throw new Error(`RevenueCat answered ${res.status}`);
   return (await res.json()).subscriber;
-}
-
-function mailer() {
-  const user = Deno.env.get("SMTP_USER");
-  const pass = Deno.env.get("SMTP_PASS");
-  if (!user || !pass) throw new Error("SMTP_USER and SMTP_PASS must be set.");
-  // Port 465 (TLS from the start); Supabase blocks 25 and 587.
-  return nodemailer.createTransport({
-    host: Deno.env.get("SMTP_HOST") ?? "smtp.gmail.com",
-    port: Number(Deno.env.get("SMTP_PORT") ?? 465),
-    secure: true,
-    auth: { user, pass },
-  });
 }
 
 async function organizerEmail(userId: string): Promise<string | null> {
@@ -205,7 +191,6 @@ Deno.serve(async (req) => {
   }
 
   const transport = mailer();
-  const from = Deno.env.get("MAIL_FROM") ?? `DailyPulse <${Deno.env.get("SMTP_USER")}>`;
   let sent = 0;
   const failed: string[] = [];
   for (const p of result.planned) {
@@ -221,14 +206,7 @@ Deno.serve(async (req) => {
       continue;
     }
     try {
-      await transport.sendMail({
-        from,
-        replyTo: "support@condorllc.org",
-        to: p.to,
-        subject: p.email.subject,
-        text: p.email.text,
-        html: p.email.html,
-      });
+      await send(transport, p.to, p.email);
       sent += 1;
     } catch (e) {
       failed.push(`${p.circleId}: ${(e as Error).message}`);
