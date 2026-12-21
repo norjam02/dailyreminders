@@ -72,7 +72,7 @@ export default function Feedback() {
           <T variant="heading">Thanks, we got your message</T>
           <T>
             {email
-              ? `If you asked us something, we'll reply to ${email}.`
+              ? "If you asked us something, we'll reply by email."
               : "If you asked us something and included a way to reach you, we'll be in touch."}
           </T>
         </Card>
@@ -88,11 +88,8 @@ export default function Feedback() {
       </T>
       <Field
         label="Your message"
-        hint={
-          email
-            ? `We'll reply to ${email}.`
-            : "If you'd like an answer, include your email address or phone number in your message."
-        }
+        // People who joined with a code have no sign-in email: ask them for a way to reply.
+        hint={email ? undefined : "If you'd like an answer, include your email address or phone number in your message."}
         value={message}
         onChangeText={(text) => {
           setMessage(text);
