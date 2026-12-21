@@ -1,4 +1,4 @@
-This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 18, 2026.
+This policy explains what information DailyPulse collects, how Condor LLC uses it, and the choices you have. It covers only the DailyPulse app, not Condor's website or consulting services. Last updated December 20, 2026.
 
 ## The short version
 
@@ -11,7 +11,7 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 
 | Information | From whom | Why |
 | --- | --- | --- |
-| Email address | Organizers | To sign in with a one-time code, and to send account and billing notices |
+| Email address | Organizers, people who look out for someone, and anyone else who adds one | To sign in with a one-time code, including signing back in on a new phone, and to send organizers account and billing notices |
 | Display name | Everyone | So people in the circle know who's who |
 | Circle membership and role | Everyone | To know who checks in, who looks out for them, and who manages the circle |
 | Check-in settings: times, time zone, reminders, a note | Organizers | To send reminders at the right time |
@@ -24,7 +24,7 @@ This policy explains what information DailyPulse collects, how Condor LLC uses i
 | Sign-in records, such as time and IP address | Everyone | To keep accounts secure and fix problems |
 | Messages you send us from Send feedback or get help, with your name, email if you have one, circle, role, app version and phone model | Anyone who sends one | To answer you and fix problems |
 
-We don't ask for your location, contacts, or health information. Messages and photos you choose to share may include it, so share only what you're comfortable with your circle seeing. Photos can carry details your phone adds, such as where they were taken. We don't use the camera or photo library except when you take or choose a check-in photo or choose a welcome photo. A phone number is only stored if an organizer adds one, and DailyPulse never calls or texts it; it only opens your phone's dialer when you tap Call. People who check in can use DailyPulse without an email address.
+We don't ask for your location, contacts, or health information. Messages and photos you choose to share may include it, so share only what you're comfortable with your circle seeing. Photos can carry details your phone adds, such as where they were taken. We don't use the camera or photo library except when you take or choose a check-in photo or choose a welcome photo. A phone number is only stored if an organizer adds one, and DailyPulse never calls or texts it; it only opens your phone's dialer when you tap Call. People who check in can use DailyPulse without an email address, though adding one lets them sign back in on their own. People who look out for someone add an email when they join, so they can always sign back in and keep getting alerts. Nobody in the circle sees anyone's email.
 
 ## How we use it
 
@@ -51,7 +51,7 @@ We use your information to run, secure, support, and improve DailyPulse, and to 
 | [Expo](https://expo.dev/privacy) | Delivers notifications to phones |
 | Apple and Google | Deliver notifications, and handle purchases under their own privacy policies |
 | [RevenueCat](https://www.revenuecat.com/privacy) | Keeps track of subscriptions |
-| Google Workspace | Sends sign-in code emails, and delivers messages you send us from the app to our support inbox |
+| Google Workspace | Sends sign-in code emails and subscription emails to the person who pays, and delivers messages you send us from the app to our support inbox |
 
 **When the law requires it.** We may share information to follow a valid legal request, or to protect someone's safety. If Condor or DailyPulse is sold or reorganized, your information may pass to the new owner under this policy.
 
@@ -61,6 +61,7 @@ We keep your information while your account is open, then delete it.
 
 - **Deleting your account** in My Circle removes your account, name, memberships, and notification tokens right away. If you set up a circle, the circle and all its check-ins, photos, and welcome photo are deleted too. If you're the person checking in, your check-in photos and messages are deleted, the phone number to call is removed, and the person who set up the circle is told.
 - **Leaving or being removed from a circle** stops your access. Check-ins you already shared stay with the circle until it's deleted.
+- **Notifications we've sent**, such as "checked in" with a message, are deleted 7 days after they go out.
 - **Backups** may keep copies for up to 30 days before they're overwritten.
 - **Sign-in records** are kept for a limited time for security.
 - **Messages you send us from the app** are deleted from DailyPulse with your account. The copy in our support inbox is kept while we need it to help you.
@@ -71,6 +72,8 @@ We keep your information while your account is open, then delete it.
 - **Delete it.** Use Delete my account in My Circle, or email us.
 - **Notifications.** You can turn them off in your phone's settings, but then you won't get reminders or alerts.
 - **Camera.** DailyPulse asks before using the camera. You can say no and check in with a tap instead.
+
+**Do Not Track.** DailyPulse doesn't track you across other apps or websites, so it works the same whether or not your phone sends a Do Not Track signal.
 
 **State privacy laws.** Depending on where you live, including California, Minnesota, and other states, you may have rights to know, get a copy of, correct, or delete your information, and to not be discriminated against for asking. We don't sell or share personal information for targeted advertising, so there is nothing to opt out of. To make a request, email us. We'll confirm it's you and answer within 45 days. An authorized agent can make a request for you.
 

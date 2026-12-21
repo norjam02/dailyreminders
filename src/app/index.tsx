@@ -6,14 +6,23 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { Button, Icon, icons, Screen, T, type IconName } from "@/components/ui";
+import { forgetCircle, lastCircle } from "@/lib/remembered";
 import { useSession } from "@/lib/session";
 import { colors, radius, space } from "@/lib/theme";
 
 export default function Index() {
-  const { session, current } = useSession();
+  const { session, current, loadError } = useSession();
 
-  if (!session) return <Welcome />;
+  if (!session) return <SignedOutOrWelcome />;
+  // A weak signal at launch mustn't look like "you have no circle", which would send the
+  // person who checks in to Join and an organizer back to Setup.
+  if (!current && loadError) return <CantReach />;
   if (!current) return <Redirect href={session.user.is_anonymous ? "/join" : "/setup"} />;
+  // People who look out for someone add an email before anything else, so a lost sign-in
+  // never silently stops their alerts. (Optional for the person who checks in.)
+  if (session.user.is_anonymous && !session.user.email && current.role !== "parent") {
+    return <Redirect href="/account?after=join" />;
+  }
   if (current.status === "pending") return <Redirect href="/waiting" />;
   if (current.role === "parent") return <Redirect href="/checkin" />;
   return <Redirect href="/home" />;
@@ -41,10 +50,104 @@ const CARDS: { icon: IconName; tint: "warm" | "primary" | "done"; title: string;
   },
 ];
 
+// Someone this phone knew, who is now signed out without having chosen to (the server
+// ended their sign-in, or the phone lost it), gets told how to get back in.
+function SignedOutOrWelcome() {
+  const [known, setKnown] = useState(lastCircle);
+  if (!known) return <Welcome />;
+  return (
+    <Screen topInset>
+      <View style={styles.middle}>
+        <T variant="display">You were signed out</T>
+        <T tone="muted">
+          {known.hasEmail
+            ? `Sign back in with your email and you're back in ${known.circleName}'s circle, with everything as it was.`
+            : known.checksIn
+              ? `To get your check-ins back, ask the person who set up your circle for a new code. Then tap "I was sent a join code". Your past check-ins are kept.`
+              : `Ask the person who set up ${known.circleName}'s circle for a new code, then tap "I was sent a join code".`}
+        </T>
+      </View>
+      {known.hasEmail ? (
+        <>
+          <Button label="Sign in with my email" onPress={() => router.push("/sign-in?back=1")} />
+          <Button label="I was sent a join code" variant="secondary" onPress={() => router.push("/join")} />
+        </>
+      ) : (
+        <>
+          <Button label="I was sent a join code" onPress={() => router.push("/join")} />
+          <Button label="Sign in with my email" variant="secondary" onPress={() => router.push("/sign-in?back=1")} />
+        </>
+      )}
+      <Button
+        label="I'm new to DailyPulse"
+        variant="quiet"
+        onPress={() => {
+          forgetCircle();
+          setKnown(null);
+        }}
+      />
+    </Screen>
+  );
+}
+
+function CantReach() {
+  const { refresh } = useSession();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Screen topInset>
+      <View style={styles.middle}>
+        <T variant="display">Can&apos;t reach DailyPulse</T>
+        <T tone="muted">Check that the phone has Wi-Fi or a signal, then try again. Nothing has been lost.</T>
+      </View>
+      <Button
+        label="Try again"
+        busy={busy}
+        onPress={async () => {
+          setBusy(true);
+          await refresh().catch(() => {});
+          setBusy(false);
+        }}
+      />
+    </Screen>
+  );
+}
+
+// The two ways in. Someone who was sent a code is usually the person who checks in, and they
+// shouldn't end up at email sign-in and a paywall.
+function WaysIn() {
+  return (
+    <View style={styles.actions}>
+      <Button label="I was sent a join code" onPress={() => router.push("/join")} />
+      <Button label="Set it up for me or someone else" variant="secondary" onPress={() => router.push("/sign-in")} />
+      <Button label="I already have an account" variant="quiet" onPress={() => router.push("/sign-in?back=1")} />
+    </View>
+  );
+}
+
 function Welcome() {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const cardWidth = width - space.lg * 2;
+
+  // At the largest text sizes the swiping cards don't fit: show the two ways in first, then
+  // the same three cards as a plain list the person can scroll.
+  if (fontScale > 1.3) {
+    return (
+      <Screen topInset>
+        <View style={styles.brand}>
+          <Icon name={icons.heart} size={30} color={colors.warm} />
+          <T variant="title">DailyPulse</T>
+        </View>
+        <WaysIn />
+        {CARDS.map((card) => (
+          <View key={card.title} style={styles.stacked} accessible accessibilityLabel={`${card.title}. ${card.body}`}>
+            <T variant="heading">{card.title}</T>
+            <T tone="muted">{card.body}</T>
+          </View>
+        ))}
+      </Screen>
+    );
+  }
 
   return (
     <Screen scroll={false} topInset>
@@ -78,12 +181,7 @@ function Welcome() {
           <View key={card.title} style={[styles.dot, i === page && styles.dotOn]} />
         ))}
       </View>
-      <View style={styles.actions}>
-        {/* Someone who was sent a code is usually the person who checks in,
-            and they shouldn't end up at email sign-in and a paywall. */}
-        <Button label="I was sent a join code" onPress={() => router.push("/join")} />
-        <Button label="Set up DailyPulse for someone" variant="secondary" onPress={() => router.push("/sign-in")} />
-      </View>
+      <WaysIn />
     </Screen>
   );
 }
@@ -100,4 +198,6 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.border, opacity: 0.4 },
   dotOn: { width: 24, backgroundColor: colors.primary, opacity: 1 },
   actions: { gap: space.md },
+  stacked: { gap: space.xs },
+  middle: { gap: space.sm, paddingVertical: space.xl },
 });

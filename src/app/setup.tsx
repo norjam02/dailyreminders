@@ -24,6 +24,7 @@ export default function Setup() {
   const [yourName, setYourName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const forMyself = role === "parent";
 
@@ -106,8 +107,15 @@ export default function Setup() {
       <ErrorText message={error} />
       <Button label="Create the circle" onPress={create} busy={busy} />
       <Button label="Send feedback or get help" variant="quiet" onPress={() => router.push("/feedback")} disabled={busy} />
-      <SignOutButton disabled={busy} />
-      <DeleteAccountButton onError={setError} />
+      {/* Kept out of the way on a first visit, where nobody needs them. */}
+      {accountOpen ? (
+        <>
+          <SignOutButton disabled={busy} />
+          <DeleteAccountButton onError={setError} />
+        </>
+      ) : (
+        <Button label="Sign out or delete account" variant="quiet" onPress={() => setAccountOpen(true)} disabled={busy} />
+      )}
     </Screen>
   );
 }

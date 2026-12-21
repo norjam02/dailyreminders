@@ -4,17 +4,21 @@
 // so the review account (EXPO_PUBLIC_REVIEW_EMAIL) signs in with a password
 // set in the Supabase dashboard. Everyone else only ever sees the code.
 
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { AccessibilityInfo } from "react-native";
 
 import { Button, ErrorText, Field, LegalLine, Screen, T } from "@/components/ui";
 import { errorMessage, useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 
+const SUPPORT_EMAIL = "support@condorllc.org";
 const REVIEW_EMAIL = process.env.EXPO_PUBLIC_REVIEW_EMAIL?.trim().toLowerCase() || null;
 
 export default function SignIn() {
   const { refresh } = useSession();
+  // Coming back: sign in to an account that already exists, never make a new empty one.
+  const back = useLocalSearchParams<{ back?: string }>().back === "1";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -23,25 +27,35 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function sendCode() {
+  // True once a code is on its way.
+  async function sendCode(): Promise<boolean> {
     const address = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
       setError("Enter an email address, like name@example.com.");
-      return;
+      return false;
     }
     setError(null);
     if (REVIEW_EMAIL && address === REVIEW_EMAIL) {
       setSentTo(address);
-      return;
+      return true;
     }
     setBusy(true);
     const { error: sendError } = await supabase.auth.signInWithOtp({
       email: address,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser: !back },
     });
     setBusy(false);
-    if (sendError) return setError(errorMessage(sendError));
+    if (sendError) {
+      setError(
+        back && /signups? not allowed|user not found|otp_disabled/i.test(sendError.message)
+          ? "We couldn't find a DailyPulse account with that email. Check the spelling, or ask the person who set up your circle for a new code."
+          : errorMessage(sendError),
+      );
+      return false;
+    }
     setSentTo(address);
+    AccessibilityInfo.announceForAccessibility(`Code sent to ${address}. Check your email.`);
+    return true;
   }
 
   async function verify() {
@@ -76,9 +90,9 @@ export default function SignIn() {
     return (
       <Screen>
         <T tone="muted">
-          Let&apos;s get started setting up your own DailyPulse. It only takes a few minutes, and you can set it up for
-          yourself or for someone you care about. Enter your email and we&apos;ll send you a code to sign in. No
-          password needed.
+          {back
+            ? "Enter the email you use with DailyPulse and we'll send you a code to sign back in. No password needed."
+            : "Let's get started setting up your own DailyPulse. It only takes a few minutes, and you can set it up for yourself or for someone you care about. Enter your email and we'll send you a code to sign in. No password needed."}
         </T>
         <Field
           label="Your email"
@@ -89,10 +103,10 @@ export default function SignIn() {
           keyboardType="email-address"
           textContentType="emailAddress"
           returnKeyType="send"
-          onSubmitEditing={sendCode}
+          onSubmitEditing={() => sendCode()}
         />
         <ErrorText message={error} />
-        <Button label="Email me a code" onPress={sendCode} busy={busy} />
+        <Button label="Email me a code" onPress={() => sendCode()} busy={busy} />
         <LegalLine action="continuing" />
         <Button label="I was sent a join code" variant="quiet" onPress={() => router.replace("/join")} disabled={busy} />
       </Screen>
@@ -141,12 +155,16 @@ export default function SignIn() {
         label="Send a new code"
         variant="quiet"
         onPress={async () => {
-          await sendCode();
-          setResent(true);
+          setResent(false);
+          setResent(await sendCode());
         }}
         disabled={busy}
       />
       <Button label="Use a different email" variant="quiet" onPress={() => setSentTo(null)} disabled={busy} />
+      {/* Before sign-in the help form can't be reached, so the address is here. */}
+      <T tone="muted" variant="small">
+        No email after a few minutes? Check your junk or spam folder, or write to {SUPPORT_EMAIL} for help.
+      </T>
     </Screen>
   );
 }

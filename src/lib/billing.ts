@@ -168,10 +168,25 @@ export type PurchaseResult =
 // Asks our server to check RevenueCat and turn the circle on. The store's
 // webhook does the same, but this makes it immediate.
 export async function syncWithServer(): Promise<boolean> {
-  const { data, error } = await supabase.functions.invoke("sync-subscription", { body: {} });
-  if (error) return false;
-  return !!(data as { active?: boolean } | null)?.active;
+  return (await syncStatus()) === "active";
 }
+
+// The same, telling "not paid" apart from "our server didn't answer", so a person who paid
+// is never told no subscription was found because of a server hiccup.
+export async function syncStatus(): Promise<"active" | "inactive" | "error"> {
+  try {
+    const { data, error } = await supabase.functions.invoke("sync-subscription", { body: {} });
+    if (error) return "error";
+    return (data as { active?: boolean } | null)?.active ? "active" : "inactive";
+  } catch {
+    return "error";
+  }
+}
+
+// Pilot codes unlock a circle outside the stores, which Apple and Google don't allow in a
+// public app. They show only where purchases can't happen, or in a build made with
+// EXPO_PUBLIC_PILOT_CODES=on for pilot families.
+export const PILOT_CODES = !PURCHASES_AVAILABLE || process.env.EXPO_PUBLIC_PILOT_CODES?.trim() === "on";
 
 const NOT_AVAILABLE = IN_EXPO_GO
   ? "Purchases don't work in this test version of the app. Use a pilot code instead."
@@ -235,10 +250,17 @@ export async function restorePurchases(userId: string): Promise<PurchaseResult> 
   if (!(await ensureConfigured(userId))) return { ok: false, message: NOT_AVAILABLE };
   try {
     await Purchases.restorePurchases();
-  } catch {
+  } catch (e) {
+    if ((e as { code?: string }).code === Purchases.PURCHASES_ERROR_CODE.RECEIPT_ALREADY_IN_USE_ERROR) {
+      return { ok: false, message: `This ${STORE_NAME} account already pays for a different DailyPulse account. Sign in with that account instead.` };
+    }
     return { ok: false, message: `Couldn't reach the ${STORE_NAME}. Try again in a moment.` };
   }
-  if (await syncWithServer()) return { ok: true };
+  const status = await syncStatus();
+  if (status === "active") return { ok: true };
+  if (status === "error") {
+    return { ok: false, message: "Couldn't confirm your subscription with DailyPulse just now. Try again in a minute." };
+  }
   return { ok: false, message: `No DailyPulse subscription found for this ${STORE_NAME} account.` };
 }
 

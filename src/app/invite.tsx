@@ -2,10 +2,9 @@
 // checks in, who didn't choose the app and may never have heard of it.
 
 import * as Clipboard from "expo-clipboard";
-import * as Linking from "expo-linking";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Share, StyleSheet, Text } from "react-native";
+import { AccessibilityInfo, Share, StyleSheet, Text } from "react-native";
 
 import { Button, Card, Choice, ErrorText, Screen, Section, T } from "@/components/ui";
 import { DOWNLOAD_URL } from "@/lib/links";
@@ -18,8 +17,11 @@ export default function Invite() {
   const { current, isOrganizer, isActive, memberLimit } = useSession();
   const circleId = current?.circle.id;
   const parentName = current?.circle.name ?? "them";
+  const isParent = current?.role === "parent";
 
-  const [hasParent, setHasParent] = useState(true);
+  // Null until the member list loads, so the choices never show for the wrong situation.
+  const [hasParent, setHasParent] = useState<boolean | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   // The person who checks in, when it isn't the organizer: they may need a new code for a new phone.
   const [checker, setChecker] = useState<string | null>(null);
   const [count, setCount] = useState(0);
@@ -37,7 +39,12 @@ export default function Invite() {
         .select("user_id, role, profile:profiles(display_name)")
         .eq("circle_id", circleId)
         .neq("status", "removed")
-        .then(({ data }) => {
+        .then(({ data, error: loadError }) => {
+          if (loadError) {
+            setLoadFailed(true);
+            return;
+          }
+          setLoadFailed(false);
           const people = (data ?? []) as unknown as {
             user_id: string;
             role: MemberRole;
@@ -87,7 +94,17 @@ export default function Invite() {
     );
   }
 
-  const isParent = current?.role === "parent";
+  if (loadFailed) {
+    return (
+      <Screen>
+        <T variant="heading">Can&apos;t reach DailyPulse right now</T>
+        <T tone="muted">Check that the phone has Wi-Fi or a signal, then go back and open Invite again.</T>
+        <Button label="Back" variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+  if (hasParent === null) return <Screen>{null}</Screen>;
+
   const full = count >= memberLimit;
   const options: { role: MemberRole; label: string; description: string }[] = [
     ...(!hasParent
@@ -121,15 +138,14 @@ export default function Invite() {
     setBusy(false);
     if (rpcError) return setError(errorMessage(rpcError));
     setCode(data as string);
+    AccessibilityInfo.announceForAccessibility(`Your code is ${(data as string).split("").join(" ")}. Share it next.`);
   }
 
   const getApp = DOWNLOAD_URL
     ? `1. Get the free DailyPulse app: ${DOWNLOAD_URL}`
     : "1. Get the free DailyPulse app from the App Store or Google Play.";
-  const toJoin = code
-    ? `2. Open it, tap "I was sent a join code", and type ${code}`
-    : "";
-  const joinLink = code ? `Or tap this link once the app is installed: ${Linking.createURL("/join", { queryParams: { code } })}` : "";
+  // The code sits on its own line, so it's easy to find when switching between apps.
+  const toJoin = code ? `2. Open it, tap "I was sent a join code", and type this code:\n${code}` : "";
   const forChecker = role === "parent";
   const checkerName = checker ?? parentName;
   const message = !code
@@ -144,18 +160,19 @@ export default function Invite() {
           toJoin,
           "",
           "You'll get a reminder at your check-in time. One tap tells us you're OK.",
-          joinLink,
           "",
           "The code works once and lasts a week.",
         ].join("\n")
       : [
-          `I've set up DailyPulse for ${parentName}, and I'd like you in the circle. You'll see their daily check-ins and hear if one is missed.`,
+          // When the subscriber checks in themselves, the message is in their own voice.
+          isParent
+            ? "I've started using DailyPulse to check in each day, and I'd like you in my circle. You'll see my check-ins and hear if I miss one."
+            : `I've set up DailyPulse for ${parentName}, and I'd like you in the circle. You'll see their daily check-ins and hear if one is missed.`,
           "",
           getApp,
           toJoin,
           "",
           "I'll approve you once you join.",
-          joinLink,
           "",
           "The code works once and lasts a week.",
         ].join("\n");
@@ -169,7 +186,13 @@ export default function Invite() {
             : "Send this to the person joining. The message says how to get the app and enter the code. It works once and lasts a week."}
         </T>
         <Card>
-          <Text style={styles.code} accessibilityLabel={`Code ${code.split("").join(" ")}`}>
+          <Text
+            style={styles.code}
+            accessibilityLabel={`Code ${code.split("").join(" ")}`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1.6}
+          >
             {code}
           </Text>
         </Card>
@@ -180,6 +203,7 @@ export default function Invite() {
           onPress={async () => {
             await Clipboard.setStringAsync(message);
             setCopied(true);
+            AccessibilityInfo.announceForAccessibility("Message copied");
           }}
         />
         <T tone="muted">

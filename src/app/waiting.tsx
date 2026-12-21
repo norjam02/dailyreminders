@@ -21,13 +21,13 @@ export default function Waiting() {
   if (!current || current.status !== "pending") return <Redirect href="/" />;
 
   return (
-    <Screen scroll={false} topInset>
+    <Screen topInset>
       <View style={styles.middle}>
         <T variant="display">Almost there</T>
         <Gap size="sm" />
         <T tone="muted">
-          You&apos;ve asked to join {current.circle.name}&apos;s circle. You&apos;ll be in as soon as the person who set it
-          up approves you. This screen updates on its own.
+          You&apos;ve asked to join {current.circle.name}&apos;s circle. You&apos;ll be in as soon as you&apos;re approved,
+          and you&apos;ll get a notification. A quick call or text to the person who sent your code can speed it up.
         </T>
       </View>
       <View style={styles.actions}>
@@ -50,6 +50,6 @@ export default function Waiting() {
 }
 
 const styles = StyleSheet.create({
-  middle: { flex: 1, justifyContent: "center" },
+  middle: { paddingVertical: space.xl },
   actions: { gap: space.sm },
 });

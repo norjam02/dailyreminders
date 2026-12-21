@@ -135,6 +135,8 @@ A store result never cuts short a pilot code that's still running.
 7. **Webhook:** in RevenueCat, add a webhook to `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook` with the authorization header `Bearer <REVENUECAT_WEBHOOK_AUTH>`.
 8. **Terms and privacy:** Apple requires links to Terms of Use and a Privacy Policy on the subscribe screen and in the store listing. Publish both pages and set `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_PRIVACY_URL`; the subscribe screen shows the links once they are set.
 
+Pilot codes show on the paywall only in builds without RevenueCat keys, or in a build made with `EXPO_PUBLIC_PILOT_CODES=on`. Leave that unset for the public App Store and Google Play build: Apple and Google don't allow unlocking a paid circle outside their purchase systems (Apple guideline 3.1.1). Codes already redeemed keep working; to stop new ones at launch, stop making them and let the open ones expire, or delete them from `access_codes`.
+
 Real purchases only work in a development or store build. In Expo Go, RevenueCat runs in a preview mode with no real purchases; pilot codes still work there.
 
 ### The scheduler
@@ -226,6 +228,10 @@ Design: "Sunrise" in Condor colors. Playfair Display for big titles, Atkinson Hy
 ### Supabase email setup
 
 Organizers sign in with a code sent by email. Supabase's default emails send a link instead, so in the dashboard under **Authentication → Emails**, edit the **Magic Link** and **Confirm signup** templates to include the code, for example `Your DailyPulse code is {{ .Token }}`.
+
+People who join with a code add an email in the app so they can sign back in (required for people who look out for someone, optional for the person who checks in). That sends Supabase's **Change email address** email, so paste `supabase/templates/add-email-code.html` into that template too; it must show `{{ .Token }}`.
+
+Signed-out people: Supabase ends a session when a refresh token is used twice more than the **refresh token reuse interval** apart (Authentication → Sessions, 10 seconds by default). A phone that pauses the app mid-refresh can trip this. Check Authentication → Logs for "refresh token already used" if someone is signed out unexpectedly, and consider a longer interval. Leave session time limits and inactivity timeouts off.
 
 Supabase's built-in email sender only allows a few emails an hour. Set up your own email provider (SMTP) under the same settings before the pilot.
 
